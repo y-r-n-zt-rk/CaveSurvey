@@ -32,22 +32,22 @@ public partial class FeaturePage : ContentPage, IQueryAttributable
 
         FeatureDescription.Text = feature switch
         {
-            "Survey Data" =>
+            "data" =>
                 "Enter, import and edit survey measurements.",
 
-            "3D Overview" =>
+            "overview" =>
                 "View cave geometry and anchor points.",
 
-            "3D Cave Editor" =>
+            "cave" =>
                 "Edit cave geometry independently of SRT data.",
 
-            "3D SRT Editor" =>
+            "srt" =>
                 "Create and edit anchor points while keeping cave geometry locked.",
 
-            "2D Map Projection" =>
+            "projection" =>
                 "Generate and edit two-dimensional cave projections.",
 
-            "Export" =>
+            "export" =>
                 "Export survey data, 3D models and 2D drawings.",
 
             _ => ""

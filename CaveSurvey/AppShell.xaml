@@ -6,10 +6,7 @@
     xmlns:views="clr-namespace:CaveSurvey.Views"
     x:Class="CaveSurvey.AppShell"
     Title="CaveSurvey"
-    Shell.FlyoutBehavior="Disabled"
-    Shell.BackgroundColor="#181C20"
-    Shell.ForegroundColor="White"
-    Shell.TitleColor="White">
+    Shell.FlyoutBehavior="Disabled">
 
     <ShellContent
         Title="Dashboard"

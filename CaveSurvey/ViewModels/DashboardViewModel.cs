@@ -34,6 +34,11 @@ public partial class DashboardViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task ImportProject()
+    {
+    }
+    
+    [RelayCommand]
     private async Task CreateProject()
     {
         var page = Shell.Current;
