@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+    x:Class="CaveSurvey.Views.DashboardPage"
+    x:DataType="vm:DashboardViewModel"
+    Shell.NavBarIsVisible="False"
+    BackgroundColor="#181C20">
+
+    <ContentPage.Resources>
+
+        <Style x:Key="SectionLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextColor" Value="#AAB4BE"/>
+        </Style>
+
+        <Style x:Key="FeatureButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#29333D"/>
+            <Setter Property="TextColor" Value="#FFFFFF"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="MinimumHeightRequest" Value="100"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#354451"/>
+            <Setter Property="TextColor" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+    </ContentPage.Resources>
+
+    <ScrollView>
+
+        <VerticalStackLayout
+            Padding="24"
+            Spacing="20"
+            MaximumWidthRequest="900"
+            HorizontalOptions="Fill">
+
+            <!-- Application header -->
+
+            <VerticalStackLayout Spacing="4">
+
+                <Label
+                    Text="CaveSurvey"
+                    FontSize="34"
+                    FontAttributes="Bold"
+                    TextColor="White"/>
+
+                <Label
+                    Text="Cave surveying and mapping"
+                    FontSize="14"
+                    TextColor="#AAB4BE"/>
+
+            </VerticalStackLayout>
+
+            <!-- Project selection -->
+
+            <Border
+                BackgroundColor="#222A32"
+                Stroke="#394550"
+                Padding="16"
+                StrokeShape="RoundRectangle 12">
+
+                <VerticalStackLayout Spacing="12">
+
+                    <Label
+                        Text="Current Project"
+                        Style="{StaticResource SectionLabel}"/>
+
+                    <Picker
+                        Title="Select a project"
+                        ItemsSource="{Binding Projects}"
+                        ItemDisplayBinding="{Binding Name}"
+                        SelectedItem="{Binding SelectedProject}"
+                        TextColor="White"
+                        TitleColor="#AAB4BE"
+                        BackgroundColor="#29333D"/>
+
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        ColumnSpacing="10">
+
+                        <Button
+                            Grid.Column="0"
+                            Text="+ New Project"
+                            Style="{StaticResource ActionButton}"
+                            Command="{Binding CreateProjectCommand}"/>
+
+                        <Button
+                            Grid.Column="1"
+                            Text="Close Project"
+                            Style="{StaticResource ActionButton}"
+                            Command="{Binding CloseProjectCommand}"
+                            IsEnabled="{Binding HasProject}"/>
+
+                    </Grid>
+
+                </VerticalStackLayout>
+
+            </Border>
+
+            <!-- Empty project state -->
+
+            <Border
+                IsVisible="{Binding HasNoProject}"
+                BackgroundColor="#222A32"
+                Stroke="#394550"
+                StrokeShape="RoundRectangle 12"
+                Padding="24"
+                MinimumHeightRequest="150">
+
+                <VerticalStackLayout
+                    VerticalOptions="Center"
+                    Spacing="8">
+
+                    <Label
+                        Text="No project selected"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        TextColor="#D3DAE0"
+                        HorizontalTextAlignment="Center"/>
+
+                    <Label
+                        Text="Create or select a cave project to begin."
+                        TextColor="#AAB4BE"
+                        HorizontalTextAlignment="Center"/>
+
+                </VerticalStackLayout>
+
+            </Border>
+
+            <!-- Selected project dashboard -->
+
+            <Border
+                IsVisible="{Binding HasProject}"
+                BackgroundColor="#222A32"
+                Stroke="#394550"
+                StrokeShape="RoundRectangle 12"
+                Padding="18">
+
+                <VerticalStackLayout Spacing="12">
+
+                    <Label
+                        Text="{Binding SelectedProject.Name}"
+                        FontSize="24"
+                        FontAttributes="Bold"
+                        TextColor="White"/>
+
+                    <Label
+                        Text="{Binding SelectedProject.Location}"
+                        TextColor="#AAB4BE"/>
+
+                    <Label
+                        Text="{Binding SelectedProject.Description}"
+                        TextColor="#AAB4BE"/>
+
+                    <BoxView
+                        HeightRequest="1"
+                        Color="#394550"/>
+
+                    <Grid
+                        ColumnDefinitions="*,*,*"
+                        ColumnSpacing="12">
+
+                        <VerticalStackLayout
+                            Grid.Column="0"
+                            Spacing="4">
+
+                            <Label
+                                Text="—"
+                                FontSize="26"
+                                TextColor="White"/>
+
+                            <Label
+                                Text="Stations"
+                                Style="{StaticResource SectionLabel}"/>
+
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout
+                            Grid.Column="1"
+                            Spacing="4">
+
+                            <Label
+                                Text="—"
+                                FontSize="26"
+                                TextColor="White"/>
+
+                            <Label
+                                Text="Total Length"
+                                Style="{StaticResource SectionLabel}"/>
+
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout
+                            Grid.Column="2"
+                            Spacing="4">
+
+                            <Label
+                                Text="—"
+                                FontSize="26"
+                                TextColor="White"/>
+
+                            <Label
+                                Text="Depth"
+                                Style="{StaticResource SectionLabel}"/>
+
+                        </VerticalStackLayout>
+
+                    </Grid>
+
+                </VerticalStackLayout>
+
+            </Border>
+
+            <!-- Feature navigation -->
+
+            <Label
+                Text="Project Tools"
+                FontSize="20"
+                FontAttributes="Bold"
+                TextColor="White"/>
+
+            <Grid
+                RowDefinitions="Auto,Auto,Auto"
+                ColumnDefinitions="*,*"
+                RowSpacing="12"
+                ColumnSpacing="12">
+
+                <Button
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Text="Survey Data"
+                    Style="{StaticResource FeatureButton}"
+                    Command="{Binding OpenFeatureCommand}"
+                    CommandParameter="Survey Data"/>
+
+                <Button
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Text="3D Overview"
+                    Style="{StaticResource FeatureButton}"
+                    Command="{Binding OpenFeatureCommand}"
+                    CommandParameter="3D Overview"/>
+
+                <Button
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Text="3D Cave Editor"
+                    Style="{StaticResource FeatureButton}"
+                    Command="{Binding OpenFeatureCommand}"
+                    CommandParameter="3D Cave Editor"/>
+
+                <Button
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Text="3D SRT Editor"
+                    Style="{StaticResource FeatureButton}"
+                    Command="{Binding OpenFeatureCommand}"
+                    CommandParameter="3D SRT Editor"/>
+
+                <Button
+                    Grid.Row="2"
+                    Grid.Column="0"
+                    Text="2D Map Projection"
+                    Style="{StaticResource FeatureButton}"
+                    Command="{Binding OpenFeatureCommand}"
+                    CommandParameter="2D Map Projection"/>
+
+                <Button
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Text="Export"
+                    Style="{StaticResource FeatureButton}"
+                    Command="{Binding OpenFeatureCommand}"
+                    CommandParameter="Export"/>
+
+            </Grid>
+
+        </VerticalStackLayout>
+
+    </ScrollView>
+
+</ContentPage>

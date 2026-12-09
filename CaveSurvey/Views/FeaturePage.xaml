@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="CaveSurvey.Views.FeaturePage"
+    BackgroundColor="#181C20">
+
+    <VerticalStackLayout
+        Padding="24"
+        Spacing="16">
+
+        <Label
+            x:Name="FeatureTitle"
+            FontSize="30"
+            FontAttributes="Bold"
+            TextColor="White"/>
+
+        <Label
+            x:Name="ProjectName"
+            FontSize="18"
+            TextColor="#AAB4BE"/>
+
+        <BoxView
+            HeightRequest="1"
+            Color="#394550"/>
+
+        <Label
+            x:Name="FeatureDescription"
+            FontSize="16"
+            TextColor="#D3DAE0"/>
+
+        <Label
+            Text="This feature will be implemented later."
+            FontSize="14"
+            TextColor="#AAB4BE"/>
+
+        <Button
+            Text="Back to Dashboard"
+            BackgroundColor="#354451"
+            TextColor="White"
+            CornerRadius="8"
+            Clicked="OnBackClicked"/>
+
+    </VerticalStackLayout>
+
+</ContentPage>
