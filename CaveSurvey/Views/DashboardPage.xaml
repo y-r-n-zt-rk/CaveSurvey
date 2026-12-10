@@ -41,11 +41,13 @@
                         ColumnSpacing="10">
 
                         <Button
+                            Style="{StaticResource NormalBut}"
                             Grid.Column="0"
                             Text="+ Create project"
                             Command="{Binding CreateProjectCommand}"/>
 
                         <Button
+                            Style="{StaticResource NormalBut}"
                             Grid.Column="1"
                             Text="+ Open project"
                             Command="{Binding ImportProjectCommand}"/>
@@ -187,7 +189,8 @@
             </Grid>
             
             <Button
-                Text="Edit project"
+                Style="{StaticResource NormalBut}"
+                Text="Edit details"
                 Command="{Binding EditProjectCommand}"
                 IsEnabled="{Binding HasProject}"/>
 

@@ -29,6 +29,10 @@
 
                 <Label Text="{Binding ImportedFileName}"/>
 
+                <Label
+                    Text="{Binding ImportedRowCount,
+                       StringFormat='{0} survey rows'}"/>
+
             </VerticalStackLayout>
 
             <!-- Project name -->

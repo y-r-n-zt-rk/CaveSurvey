@@ -1,4 +1,4 @@
-
+using CaveSurvey.Services;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -99,14 +99,63 @@ public partial class DashboardViewModel : ObservableObject
             nameof(ProjectDetailsPage),
             parameters);
     }
-
+    
     [RelayCommand]
     private async Task ImportProject()
     {
-        await Shell.Current.DisplayAlertAsync(
-            "Open project",
-            "CSV import will be implemented next.",
-            "OK");
+        try
+        {
+            var file = await FilePicker.Default.PickAsync(
+                new PickOptions
+                {
+                    PickerTitle = "Select survey CSV file"
+                });
+
+            if (file == null)
+                return;
+
+            if (!string.Equals(
+                    Path.GetExtension(file.FileName),
+                    ".csv",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Invalid file",
+                    "Please select a CSV file.",
+                    "OK");
+
+                return;
+            }
+
+            List<SurveyShot> shots;
+
+            using (var stream = await file.OpenReadAsync())
+            {
+                shots = await Task.Run(
+                    () => SurveyCsvService.Read(stream));
+            }
+
+            var parameters =
+                new ShellNavigationQueryParameters
+                {
+                    { "Mode", ProjectDetailsMode.Import },
+
+                    { "SurveyShots", shots },
+
+                    { "FileName", file.FileName }
+                };
+
+            await Shell.Current.GoToAsync(
+                nameof(ProjectDetailsPage),
+                parameters);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Import error",
+                ex.Message,
+                "OK");
+        }
     }
 
     [RelayCommand]

@@ -34,6 +34,9 @@ public partial class ProjectDetailsViewModel : ObservableObject
 
     [ObservableProperty]
     private string updatedAt = "";
+    
+    [ObservableProperty]
+    private int importedRowCount;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
@@ -80,6 +83,7 @@ public partial class ProjectDetailsViewModel : ObservableObject
         _existingProject = project;
 
         _importedShots = importedShots ?? new();
+        ImportedRowCount = _importedShots.Count;
 
         ImportedFileName = fileName;
 
