@@ -1,0 +1,49 @@
+using SQLite;
+
+namespace CaveSurvey.Models;
+
+public class SurveyShot
+{
+    // Internal database fields
+
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Indexed]
+    public int ProjectId { get; set; }
+
+    public int RowOrder { get; set; }
+
+    // Survey measurements
+
+    public string From { get; set; } = "";
+
+    public string To { get; set; } = "";
+
+    public double? Distance { get; set; }
+
+    public double? Compass { get; set; }
+
+    public double? Inclination { get; set; }
+
+    public double? L { get; set; }
+
+    public double? R { get; set; }
+
+    public double? U { get; set; }
+
+    public double? D { get; set; }
+
+    public string Notes { get; set; } = "";
+
+    // Calculated properties
+
+    [Ignore]
+    public bool IsWallShot =>
+        To.EndsWith("ws", StringComparison.OrdinalIgnoreCase);
+
+    [Ignore]
+    public bool IsEntrance =>
+        string.IsNullOrWhiteSpace(From) &&
+        !string.IsNullOrWhiteSpace(To);
+}

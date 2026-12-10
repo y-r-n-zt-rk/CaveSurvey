@@ -4,11 +4,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CaveSurvey.Models;
 using CaveSurvey.Views;
+using CaveSurvey.Data;
 
 namespace CaveSurvey.ViewModels;
 
 public partial class DashboardViewModel : ObservableObject
 {
+    private readonly CaveSurveyDatabase _database;
+
     public ObservableCollection<CaveProject> Projects { get; }
         = new();
 
@@ -21,23 +24,47 @@ public partial class DashboardViewModel : ObservableObject
 
     public bool HasNoProject => SelectedProject == null;
 
-    public DashboardViewModel()
+    public DashboardViewModel(CaveSurveyDatabase database)
     {
-        // Temporary sample project.
-        Projects.Add(new CaveProject
+        _database = database;
+    }
+
+    public async Task LoadProjectsAsync()
+    {
+        try
         {
-            Id = 1,
-            Name = "Köpek Düdeni — PL3/95",
-            Location = "Bolkar Mountains, Niğde",
-            Description = "Sample cave survey project."
-        });
+            int? selectedId = SelectedProject?.Id;
+
+            var projects = await _database.GetProjectsAsync();
+
+            Projects.Clear();
+
+            foreach (var project in projects)
+            {
+                Projects.Add(project);
+            }
+
+            SelectedProject = Projects.FirstOrDefault(
+                p => p.Id == selectedId);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Database error",
+                ex.Message,
+                "OK");
+        }
     }
 
     [RelayCommand]
     private async Task ImportProject()
     {
+        await Shell.Current.DisplayAlertAsync(
+            "Open project",
+            "Project file import will be implemented later.",
+            "OK");
     }
-    
+
     [RelayCommand]
     private async Task CreateProject()
     {
@@ -65,19 +92,27 @@ public partial class DashboardViewModel : ObservableObject
 
         var project = new CaveProject
         {
-            Id = Projects.Count == 0
-                ? 1
-                : Projects.Max(p => p.Id) + 1,
-
             Name = name.Trim(),
             Location = location.Trim(),
             CreatedAt = DateTime.Now,
             UpdatedAt = DateTime.Now
         };
 
-        Projects.Add(project);
+        try
+        {
+            await _database.SaveProjectAsync(project);
 
-        SelectedProject = project;
+            Projects.Add(project);
+
+            SelectedProject = project;
+        }
+        catch (Exception ex)
+        {
+            await page.DisplayAlertAsync(
+                "Project creation error",
+                ex.Message,
+                "OK");
+        }
     }
 
     [RelayCommand]

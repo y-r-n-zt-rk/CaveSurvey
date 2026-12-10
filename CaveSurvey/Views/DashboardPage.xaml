@@ -23,7 +23,7 @@
                     
                     
                     <Picker
-                        Title="Select a project"
+                        Title="Select existing..."
                         ItemsSource="{Binding Projects}"
                         ItemDisplayBinding="{Binding Name}"
                         SelectedItem="{Binding SelectedProject}"/>
@@ -65,10 +65,10 @@
                            Text="Project info"/>
 
                     <Label
-                        Text="No project selected"/>
+                        Text="None selected"/>
 
                     <Label
-                        Text="Create or select a cave project to begin."/>
+                        Text="Add or select a cave project to begin."/>
 
                 </VerticalStackLayout>
 
