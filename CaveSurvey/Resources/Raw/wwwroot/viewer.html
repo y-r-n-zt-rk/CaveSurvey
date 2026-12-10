@@ -1,0 +1,711 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <script src="_framework/hybridwebview.js"></script>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #202020;
+            font-family: sans-serif;
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+
+        #status {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 13px;
+            white-space: pre-wrap;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 12px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.75);
+            color: white;
+            font-size: 13px;
+            z-index: 20;
+        }
+
+        #controls label {
+            display: block;
+            margin-bottom: 7px;
+            cursor: pointer;
+        }
+
+        #controls button {
+            width: 100%;
+            padding: 6px;
+            margin-top: 5px;
+            cursor: pointer;
+        }
+
+        #controls hr {
+            border: 0;
+            border-top: 1px solid #555;
+            margin: 10px 0;
+        }
+
+        #controls input[type="range"] {
+            width: 120px;
+        }
+
+        #legend {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        #legend span {
+            margin-right: 12px;
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "./three/three.module.js"
+            }
+        }
+    </script>
+
+</head>
+
+<body>
+
+<div id="status">Loading viewer...</div>
+
+<div id="controls">
+
+    <label>
+        <input type="checkbox" id="showWalls" checked>
+        Cave walls
+    </label>
+
+    <label>
+        <input type="checkbox" id="showWireframe">
+        Wireframe
+    </label>
+
+    <label>
+        Wall opacity:
+        <span id="opacityValue">100%</span>
+    </label>
+
+    <input type="range"
+           id="wallOpacity"
+           min="0"
+           max="100"
+           value="100">
+
+    <hr>
+
+    <label>
+        <input type="checkbox" id="showStations" checked>
+        Stations
+    </label>
+
+    <label>
+        <input type="checkbox" id="showCenterline" checked>
+        Centerline
+    </label>
+
+    <label>
+        <input type="checkbox" id="showWallShots" checked>
+        Wall shots
+    </label>
+
+    <label>
+        <input type="checkbox" id="showLrud" checked>
+        LRUD vectors
+    </label>
+
+    <hr>
+
+    <button id="resetCamera">Reset camera</button>
+
+</div>
+
+<div id="legend">
+    <span style="color:#e9ae45">L — Left</span>
+    <span style="color:#c88cf0">R — Right</span>
+    <span style="color:#55cc88">U — Up</span>
+    <span style="color:#ee6666">D — Down</span>
+</div>
+
+<script type="module">
+
+    import * as THREE from "three";
+
+    import { OrbitControls }
+        from "./three/OrbitControls.js";
+
+    const status = document.getElementById("status");
+
+    // Scene
+    const scene = new THREE.Scene();
+
+    scene.background = new THREE.Color(0x202020);
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        0.01,
+        10000
+    );
+
+    camera.position.set(10, 10, 10);
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({
+        antialias: true
+    });
+
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    document.body.appendChild(renderer.domElement);
+
+    // Camera controls
+    const controls = new OrbitControls(
+        camera,
+        renderer.domElement
+    );
+
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+    controls.enableDamping = true;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(
+        0xffffff,
+        0.8
+    );
+
+    scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(
+        0xffffff,
+        2
+    );
+
+    directionalLight.position.set(5, 10, 7);
+
+    scene.add(directionalLight);
+
+    const fillLight = new THREE.DirectionalLight(
+        0xffffff,
+        0.7
+    );
+
+    fillLight.position.set(-5, -3, -5);
+
+    scene.add(fillLight);
+
+    // Object groups
+    const stationGroup = new THREE.Group();
+    const centerlineGroup = new THREE.Group();
+    const wallShotGroup = new THREE.Group();
+    const lrudGroup = new THREE.Group();
+    const wallGroup = new THREE.Group();
+    const wireframeGroup = new THREE.Group();
+
+    scene.add(stationGroup);
+    scene.add(centerlineGroup);
+    scene.add(wallShotGroup);
+    scene.add(lrudGroup);
+    scene.add(wallGroup);
+    scene.add(wireframeGroup);
+
+    wireframeGroup.visible = false;
+
+    // Wall material
+    const wallMaterial = new THREE.MeshStandardMaterial({
+        color: 0xa9a9a9,
+        roughness: 0.9,
+        metalness: 0,
+        flatShading: true,
+        side: THREE.DoubleSide,
+
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1
+    });
+
+    const wireframeMaterial = new THREE.LineBasicMaterial({
+        color: 0x555555
+    });
+
+    // Station and survey materials
+    const stationMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff
+    });
+
+    const centerlineMaterial = new THREE.LineBasicMaterial({
+        color: 0x55aaff
+    });
+
+    const wallShotMaterial = new THREE.LineBasicMaterial({
+        color: 0xffaa33
+    });
+
+    const wallStationMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffaa33
+    });
+
+    // LRUD materials
+    const lrudColors = {
+        L: 0xe9ae45,
+        R: 0xc88cf0,
+        U: 0x55cc88,
+        D: 0xee6666
+    };
+
+    const lrudMaterials = {};
+    const lrudEndpointMaterials = {};
+
+    for (const direction of ["L", "R", "U", "D"]) {
+
+        lrudMaterials[direction] =
+            new THREE.LineBasicMaterial({
+                color: lrudColors[direction]
+            });
+
+        lrudEndpointMaterials[direction] =
+            new THREE.MeshBasicMaterial({
+                color: lrudColors[direction]
+            });
+    }
+
+    const stationGeometry =
+        new THREE.SphereGeometry(0.07, 8, 8);
+
+    const endpointGeometry =
+        new THREE.SphereGeometry(0.04, 8, 8);
+
+    // Convert station coordinates.
+    function position(station) {
+
+        return new THREE.Vector3(
+            station.x,
+            station.y,
+            station.z
+        );
+    }
+
+    // Remove previously rendered objects.
+    function clearGroup(group) {
+
+        while (group.children.length > 0) {
+
+            const object = group.children[0];
+
+            group.remove(object);
+
+            // Keep shared station and endpoint geometry.
+            if (object.geometry &&
+                object.geometry !== stationGeometry &&
+                object.geometry !== endpointGeometry) {
+
+                object.geometry.dispose();
+            }
+        }
+    }
+
+    // Render the wall mesh calculated by C#.
+    function drawWalls(meshData) {
+
+        clearGroup(wallGroup);
+        clearGroup(wireframeGroup);
+
+        if (!meshData ||
+            meshData.vertices.length === 0 ||
+            meshData.indices.length === 0) {
+
+            return;
+        }
+
+        const geometry = new THREE.BufferGeometry();
+
+        geometry.setAttribute(
+            "position",
+            new THREE.Float32BufferAttribute(
+                meshData.vertices,
+                3
+            )
+        );
+
+        geometry.setIndex(meshData.indices);
+
+        geometry.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(
+            geometry,
+            wallMaterial
+        );
+
+        wallGroup.add(mesh);
+
+        // Create a separate wireframe.
+        const wireframeGeometry =
+            new THREE.WireframeGeometry(geometry);
+
+        const wireframe = new THREE.LineSegments(
+            wireframeGeometry,
+            wireframeMaterial
+        );
+
+        wireframeGroup.add(wireframe);
+    }
+
+    // Draw an LRUD vector.
+    function drawLrudVector(vector) {
+
+        if (vector.length === 0)
+            return;
+
+        const start = new THREE.Vector3(
+            vector.startX,
+            vector.startY,
+            vector.startZ
+        );
+
+        const end = new THREE.Vector3(
+            vector.endX,
+            vector.endY,
+            vector.endZ
+        );
+
+        const geometry =
+            new THREE.BufferGeometry()
+                .setFromPoints([start, end]);
+
+        const line = new THREE.Line(
+            geometry,
+            lrudMaterials[vector.direction]
+        );
+
+        line.userData = vector;
+
+        lrudGroup.add(line);
+
+        const endpoint = new THREE.Mesh(
+            endpointGeometry,
+            lrudEndpointMaterials[vector.direction]
+        );
+
+        endpoint.position.copy(end);
+
+        endpoint.userData = vector;
+
+        lrudGroup.add(endpoint);
+    }
+
+    // Draw the entire cave.
+    function drawCave(data) {
+
+        clearGroup(stationGroup);
+        clearGroup(centerlineGroup);
+        clearGroup(wallShotGroup);
+        clearGroup(lrudGroup);
+
+        const stations = new Map();
+
+        // Station markers
+        for (const station of data.stations) {
+
+            stations.set(station.name, station);
+
+            const marker = new THREE.Mesh(
+                stationGeometry,
+                station.isWallShot
+                    ? wallStationMaterial
+                    : stationMaterial
+            );
+
+            marker.position.copy(position(station));
+
+            marker.userData = station;
+
+            if (station.isWallShot) {
+                wallShotGroup.add(marker);
+            } else {
+                stationGroup.add(marker);
+            }
+        }
+
+        // Survey legs
+        for (const leg of data.legs) {
+
+            const from = stations.get(leg.from);
+            const to = stations.get(leg.to);
+
+            if (!from || !to)
+                continue;
+
+            const points = [
+                position(from),
+                position(to)
+            ];
+
+            const geometry =
+                new THREE.BufferGeometry()
+                    .setFromPoints(points);
+
+            const material = leg.isWallShot
+                ? wallShotMaterial
+                : centerlineMaterial;
+
+            const line = new THREE.Line(
+                geometry,
+                material
+            );
+
+            if (leg.isWallShot) {
+                wallShotGroup.add(line);
+            } else {
+                centerlineGroup.add(line);
+            }
+        }
+
+        // LRUD vectors
+        for (const vector of data.lrudVectors) {
+
+            drawLrudVector(vector);
+        }
+
+        // Cave walls
+        drawWalls(data.wallMesh);
+
+        fitCamera(
+            data.stations,
+            data.lrudVectors
+        );
+
+        const wallShots = data.stations.filter(
+            s => s.isWallShot
+        ).length;
+
+        const visibleLrud = data.lrudVectors.filter(
+            v => v.length > 0
+        ).length;
+
+        const vertexCount =
+            data.wallMesh.vertices.length / 3;
+
+        const triangleCount =
+            data.wallMesh.indices.length / 3;
+
+        status.textContent =
+            "Cave loaded successfully\n" +
+            "Stations: " +
+            (data.stations.length - wallShots) + "\n" +
+            "Wall shots: " + wallShots + "\n" +
+            "Survey vectors: " + data.legs.length + "\n" +
+            "LRUD vectors: " + visibleLrud + "\n" +
+            "Wall vertices: " + vertexCount + "\n" +
+            "Wall triangles: " + triangleCount;
+    }
+
+    // Fit the cave in the camera.
+    function fitCamera(stations, lrudVectors) {
+
+        if (stations.length === 0)
+            return;
+
+        const points = stations.map(position);
+
+        for (const vector of lrudVectors) {
+
+            points.push(new THREE.Vector3(
+                vector.endX,
+                vector.endY,
+                vector.endZ
+            ));
+        }
+
+        const bounds = new THREE.Box3()
+            .setFromPoints(points);
+
+        const center = bounds.getCenter(
+            new THREE.Vector3()
+        );
+
+        const sphere = bounds.getBoundingSphere(
+            new THREE.Sphere()
+        );
+
+        const verticalFov =
+            THREE.MathUtils.degToRad(camera.fov);
+
+        const horizontalFov = 2 * Math.atan(
+            Math.tan(verticalFov / 2) * camera.aspect
+        );
+
+        const fov = Math.min(
+            verticalFov,
+            horizontalFov
+        );
+
+        const distance = Math.max(
+            sphere.radius / Math.sin(fov / 2) * 1.15,
+            1
+        );
+
+        const direction = new THREE.Vector3(
+            1, 0.5, 1
+        ).normalize();
+
+        camera.position.copy(center).addScaledVector(
+            direction,
+            distance
+        );
+
+        controls.target.copy(center);
+
+        controls.update();
+        controls.saveState();
+    }
+
+    // Visibility controls
+    function bindVisibility(id, group) {
+
+        const checkbox = document.getElementById(id);
+
+        group.visible = checkbox.checked;
+
+        checkbox.addEventListener("change", () => {
+
+            group.visible = checkbox.checked;
+        });
+    }
+
+    bindVisibility("showWalls", wallGroup);
+    bindVisibility("showWireframe", wireframeGroup);
+    bindVisibility("showStations", stationGroup);
+    bindVisibility("showCenterline", centerlineGroup);
+    bindVisibility("showWallShots", wallShotGroup);
+    bindVisibility("showLrud", lrudGroup);
+
+    // Wall opacity
+    const opacitySlider =
+        document.getElementById("wallOpacity");
+
+    opacitySlider.addEventListener("input", () => {
+
+        const opacity =
+            Number(opacitySlider.value) / 100;
+
+        wallMaterial.opacity = opacity;
+
+        wallMaterial.transparent = opacity < 1;
+
+        wallMaterial.depthWrite = opacity === 1;
+
+        wallMaterial.needsUpdate = true;
+
+        document.getElementById("opacityValue")
+            .textContent = opacitySlider.value + "%";
+    });
+
+    // Reset camera
+    document.getElementById("resetCamera")
+        .addEventListener("click", () => {
+
+            controls.reset();
+        });
+
+    // Receive geometry from C#.
+    window.addEventListener(
+        "HybridWebViewMessageReceived",
+        event => {
+
+            try {
+
+                const data = JSON.parse(
+                    event.detail.message
+                );
+
+                drawCave(data);
+            }
+            catch (error) {
+
+                status.textContent =
+                    "ERROR:\n" + error.message;
+            }
+        }
+    );
+
+    // Double-click to reset.
+    renderer.domElement.addEventListener(
+        "dblclick",
+        () => controls.reset()
+    );
+
+    // Window resizing
+    window.addEventListener("resize", () => {
+
+        camera.aspect =
+            window.innerWidth / window.innerHeight;
+
+        camera.updateProjectionMatrix();
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+    });
+
+    // Rendering loop
+    renderer.setAnimationLoop(() => {
+
+        controls.update();
+
+        renderer.render(scene, camera);
+    });
+
+    // Request survey data from C#.
+    try {
+
+        status.textContent = "Requesting survey data...";
+
+        window.HybridWebView.SendRawMessage("ready");
+    }
+    catch (error) {
+
+        status.textContent =
+            "Communication error:\n" + error.message;
+    }
+
+</script>
+
+</body>
+</html>
