@@ -1,4 +1,3 @@
-
 using SQLite;
 using CaveSurvey.Models;
 
@@ -119,6 +118,7 @@ public class CaveSurveyDatabase
             .CountAsync();
     }
 
+    
     public async Task SaveSurveyDataAsync(
         int projectId,
         List<SurveyShot> shots)
@@ -136,23 +136,56 @@ public class CaveSurveyDatabase
                     "Project was not found.");
             }
 
-            // Remove previous survey rows.
+            var existingShots = connection
+                .Table<SurveyShot>()
+                .Where(s => s.ProjectId == projectId)
+                .ToList();
 
-            connection.Execute(
-                "DELETE FROM SurveyShot WHERE ProjectId = ?",
-                projectId);
+            var existingIds = existingShots
+                .Select(s => s.Id)
+                .ToHashSet();
 
-            // Insert the current survey table.
+            var retainedIds = shots
+                .Where(s => s.Id != 0)
+                .Select(s => s.Id)
+                .ToHashSet();
+
+            // Make sure existing rows belong to this project.
+
+            if (!retainedIds.IsSubsetOf(existingIds))
+            {
+                throw new InvalidOperationException(
+                    "Invalid survey row ID.");
+            }
+
+            // Delete rows removed from the editor.
+
+            foreach (var existing in existingShots)
+            {
+                if (!retainedIds.Contains(existing.Id))
+                {
+                    connection.Delete(existing);
+                }
+            }
+
+            // Insert new rows and update existing rows.
 
             for (int i = 0; i < shots.Count; i++)
             {
                 var shot = CopySurveyShot(
                     shots[i], projectId, i);
 
-                connection.Insert(shot);
-            }
+                shot.Id = shots[i].Id;
 
-            // Update project modification date.
+                if (shot.Id == 0)
+                {
+                    connection.Insert(shot);
+                }
+                else
+                {
+                    connection.Update(shot);
+                }
+            }
 
             project.UpdatedAt = DateTime.Now;
 

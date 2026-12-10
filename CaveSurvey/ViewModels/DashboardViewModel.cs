@@ -13,10 +13,26 @@ public partial class DashboardViewModel : ObservableObject
     private readonly CaveSurveyDatabase _database;
 
     private int? _returnedProjectId;
+    private int _statisticsRequestId;
 
     public ObservableCollection<CaveProject> Projects { get; }
         = new();
 
+    [ObservableProperty]
+    private string stationCount = "—";
+
+    [ObservableProperty]
+    private string totalLength = "—";
+
+    [ObservableProperty]
+    private string depth = "—";
+
+    [ObservableProperty]
+    private bool hasSurveyData;
+
+    [ObservableProperty]
+    private bool canGenerateGeometry;
+    
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProject))]
     [NotifyPropertyChangedFor(nameof(HasNoProject))]
@@ -37,6 +53,7 @@ public partial class DashboardViewModel : ObservableObject
         _returnedProjectId = id;
     }
 
+    
     public async Task LoadProjectsAsync()
     {
         try
@@ -48,6 +65,8 @@ public partial class DashboardViewModel : ObservableObject
 
             var projects =
                 await _database.GetProjectsAsync();
+
+            SelectedProject = null;
 
             Projects.Clear();
 
@@ -63,6 +82,74 @@ public partial class DashboardViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlertAsync(
                 "Database error",
+                ex.Message,
+                "OK");
+        }
+    }
+    
+    partial void OnSelectedProjectChanged(CaveProject? value)
+    {
+        _ = LoadStatisticsAsync();
+    }
+    
+    
+    private async Task LoadStatisticsAsync()
+    {
+        int requestId = ++_statisticsRequestId;
+
+        var project = SelectedProject;
+
+        StationCount = "—";
+
+        TotalLength = "—";
+
+        Depth = "—";
+
+        HasSurveyData = false;
+
+        CanGenerateGeometry = false;
+
+        if (project == null)
+            return;
+
+        try
+        {
+            var shots = await _database.GetSurveyShotsAsync(
+                project.Id);
+
+            var statistics =
+                SurveyStatisticsService.Calculate(shots);
+
+            // Ignore outdated requests.
+
+            if (requestId != _statisticsRequestId)
+                return;
+
+            HasSurveyData = statistics.HasSurveyData;
+
+            CanGenerateGeometry =
+                statistics.CanGenerateGeometry;
+
+            if (!HasSurveyData)
+                return;
+
+            StationCount =
+                statistics.StationCount.ToString();
+
+            TotalLength =
+                $"{statistics.TotalLength:0.##} m";
+
+            Depth = statistics.Depth.HasValue
+                ? $"{statistics.Depth.Value:0.##} m"
+                : "—";
+        }
+        catch (Exception ex)
+        {
+            if (requestId != _statisticsRequestId)
+                return;
+
+            await Shell.Current.DisplayAlertAsync(
+                "Statistics error",
                 ex.Message,
                 "OK");
         }
@@ -164,6 +251,7 @@ public partial class DashboardViewModel : ObservableObject
         SelectedProject = null;
     }
 
+    
     [RelayCommand]
     private async Task OpenFeature(string feature)
     {
@@ -173,6 +261,21 @@ public partial class DashboardViewModel : ObservableObject
                 "No Project Selected",
                 "Please create or select a cave project first.",
                 "OK");
+
+            return;
+        }
+
+        if (feature == "data")
+        {
+            var surveyParameters =
+                new ShellNavigationQueryParameters
+                {
+                    { "Project", SelectedProject }
+                };
+
+            await Shell.Current.GoToAsync(
+                nameof(SurveyDataPage),
+                surveyParameters);
 
             return;
         }
@@ -188,4 +291,5 @@ public partial class DashboardViewModel : ObservableObject
             nameof(FeaturePage),
             parameters);
     }
+
 }

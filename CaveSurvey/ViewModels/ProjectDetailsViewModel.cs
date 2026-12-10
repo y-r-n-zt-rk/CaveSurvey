@@ -1,4 +1,3 @@
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CaveSurvey.Data;
@@ -171,7 +170,10 @@ public partial class ProjectDetailsViewModel : ObservableObject
             var parameters =
                 new ShellNavigationQueryParameters
                 {
-                    { "SelectedProjectId", project.Id }
+                    { "SelectedProjectId", project.Id },
+
+                    { "OpenSurveyEditor",
+                        _mode == ProjectDetailsMode.Create }
                 };
 
             await Shell.Current.GoToAsync(

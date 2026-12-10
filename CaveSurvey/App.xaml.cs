@@ -1,6 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
-namespace CaveSurvey;
+﻿namespace CaveSurvey;
 
 public partial class App : Application
 {

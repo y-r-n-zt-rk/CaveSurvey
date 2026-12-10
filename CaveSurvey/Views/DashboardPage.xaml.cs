@@ -8,6 +8,8 @@ public partial class DashboardPage :
 {
     private readonly DashboardViewModel _viewModel;
 
+    private bool _openSurveyEditor;
+
     public DashboardPage()
     {
         InitializeComponent();
@@ -28,6 +30,13 @@ public partial class DashboardPage :
         {
             _viewModel.SetReturnedProjectId(projectId);
         }
+
+        if (query.TryGetValue(
+                "OpenSurveyEditor", out var openValue)
+            && openValue is bool shouldOpen)
+        {
+            _openSurveyEditor = shouldOpen;
+        }
     }
 
     protected override async void OnAppearing()
@@ -35,5 +44,16 @@ public partial class DashboardPage :
         base.OnAppearing();
 
         await _viewModel.LoadProjectsAsync();
+
+        if (_openSurveyEditor)
+        {
+            _openSurveyEditor = false;
+
+            if (_viewModel.HasProject)
+            {
+                await _viewModel.OpenFeatureCommand
+                    .ExecuteAsync("data");
+            }
+        }
     }
 }

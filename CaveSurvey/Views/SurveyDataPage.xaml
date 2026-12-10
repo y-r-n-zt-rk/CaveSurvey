@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+    x:Class="CaveSurvey.Views.SurveyDataPage"
+    x:DataType="vm:SurveyDataViewModel"
+    Title="Survey data editor"
+    Shell.NavBarIsVisible="False">
+
+    <Grid
+        Padding="20"
+        RowDefinitions="Auto,Auto,*,Auto,Auto"
+        RowSpacing="15"
+        IsEnabled="{Binding IsNotBusy}">
+
+        <!-- Page information -->
+
+        <VerticalStackLayout
+            Grid.Row="0"
+            Spacing="5">
+
+            <Label
+                Text="Survey data editor"
+                Style="{StaticResource Headline}"/>
+
+            <Label
+                Text="{Binding ProjectName}"
+                Style="{StaticResource SubHeadline}"/>
+
+            <Label
+                Text="{Binding RowCount,
+                               StringFormat='{0} survey rows'}"/>
+
+            <Label Text="Distance and LRUD: cm | Angles: degrees"/>
+
+        </VerticalStackLayout>
+
+        <!-- Row operations -->
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="*,*,*"
+            ColumnSpacing="10">
+
+            <Button
+                Grid.Column="0"
+                Text="+ Add row"
+                Command="{Binding AddRowCommand}"/>
+
+            <Button
+                Grid.Column="1"
+                Text="Insert row"
+                Command="{Binding InsertRowCommand}"
+                IsEnabled="{Binding HasSelectedRow}"/>
+
+            <Button
+                Grid.Column="2"
+                Text="Delete row"
+                Command="{Binding DeleteRowCommand}"
+                IsEnabled="{Binding HasSelectedRow}"/>
+
+        </Grid>
+
+        <!-- Survey table -->
+
+        <ScrollView
+            Grid.Row="2"
+            Orientation="Horizontal">
+
+            <Grid
+                WidthRequest="1090"
+                RowDefinitions="Auto,*"
+                RowSpacing="5">
+
+                <!-- Column headers -->
+
+                <Grid
+                    Grid.Row="0"
+                    ColumnDefinitions="50,80,80,100,100,100,70,70,70,70,250"
+                    ColumnSpacing="5">
+
+                    <Label Grid.Column="0" Text="#"/>
+
+                    <Label Grid.Column="1" Text="From"/>
+
+                    <Label Grid.Column="2" Text="To"/>
+
+                    <Label Grid.Column="3" Text="Distance"/>
+
+                    <Label Grid.Column="4" Text="Compass"/>
+
+                    <Label Grid.Column="5" Text="Inclination"/>
+
+                    <Label Grid.Column="6" Text="L"/>
+
+                    <Label Grid.Column="7" Text="R"/>
+
+                    <Label Grid.Column="8" Text="U"/>
+
+                    <Label Grid.Column="9" Text="D"/>
+
+                    <Label Grid.Column="10" Text="Notes"/>
+
+                </Grid>
+
+                <!-- Editable rows -->
+
+                <CollectionView
+                    Grid.Row="1"
+                    ItemsSource="{Binding Rows}"
+                    SelectedItem="{Binding SelectedRow}"
+                    SelectionMode="Single">
+
+                    <CollectionView.EmptyView>
+
+                        <Label
+                            Text="No survey data. Add a row to begin."
+                            Margin="10"/>
+
+                    </CollectionView.EmptyView>
+
+                    <CollectionView.ItemTemplate>
+
+                        <DataTemplate
+                            x:DataType="vm:SurveyRowViewModel">
+
+                            <Grid
+                                ColumnDefinitions="50,80,80,100,100,100,70,70,70,70,250"
+                                ColumnSpacing="5"
+                                Padding="0,2">
+
+                                <Button
+                                    Grid.Column="0"
+                                    Text="{Binding RowNumber}"
+                                    CommandParameter="{Binding .}"
+                                    Command="{Binding SelectRowCommand,
+                                        Source={RelativeSource
+                                        AncestorType={x:Type vm:SurveyDataViewModel}}}"/>
+
+                                <Entry
+                                    Grid.Column="1"
+                                    Text="{Binding From}"/>
+
+                                <Entry
+                                    Grid.Column="2"
+                                    Text="{Binding To}"/>
+
+                                <Entry
+                                    Grid.Column="3"
+                                    Text="{Binding Distance}"/>
+
+                                <Entry
+                                    Grid.Column="4"
+                                    Text="{Binding Compass}"/>
+
+                                <Entry
+                                    Grid.Column="5"
+                                    Text="{Binding Inclination}"/>
+
+                                <Entry
+                                    Grid.Column="6"
+                                    Text="{Binding L}"/>
+
+                                <Entry
+                                    Grid.Column="7"
+                                    Text="{Binding R}"/>
+
+                                <Entry
+                                    Grid.Column="8"
+                                    Text="{Binding U}"/>
+
+                                <Entry
+                                    Grid.Column="9"
+                                    Text="{Binding D}"/>
+
+                                <Entry
+                                    Grid.Column="10"
+                                    Text="{Binding Notes}"/>
+
+                            </Grid>
+
+                        </DataTemplate>
+
+                    </CollectionView.ItemTemplate>
+
+                </CollectionView>
+
+            </Grid>
+
+        </ScrollView>
+
+        <!-- Save status -->
+
+        <Label
+            Grid.Row="3"
+            Text="{Binding SaveStatus}"/>
+
+        <!-- Bottom buttons -->
+
+        <Grid
+            Grid.Row="4"
+            ColumnDefinitions="*,*"
+            ColumnSpacing="10">
+
+            <Button
+                Grid.Column="0"
+                Text="Back to dashboard"
+                Command="{Binding BackCommand}"/>
+
+            <Button
+                Grid.Column="1"
+                Text="Save survey data"
+                Command="{Binding SaveCommand}"
+                IsEnabled="{Binding HasUnsavedChanges}"/>
+
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

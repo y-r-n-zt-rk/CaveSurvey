@@ -59,22 +59,51 @@
 
             <!-- Empty project state -->
             
+            <VerticalStackLayout IsVisible="{Binding HasNoProject}"
+                                 Spacing="10">
 
-                <VerticalStackLayout IsVisible="{Binding HasNoProject}"
-                                     Spacing="10">
+                <Label Style="{StaticResource SubHeadline}"
+                       Text="Project info"/>
 
-                    <Label Style="{StaticResource SubHeadline}"
-                           Text="Project info"/>
+                <Label
+                    Text="None selected"/>
+                
+            <Grid
+                ColumnDefinitions="*,*,*"
+                ColumnSpacing="10">
 
-                    <Label
-                        Text="None selected"/>
+                <VerticalStackLayout Grid.Column="0">
 
-                    <Label
-                        Text="Add or select a cave project to begin."/>
+                    <Label Text="{Binding StationCount}"/>
+
+                    <Label Text="Stations"/>
 
                 </VerticalStackLayout>
 
+                <VerticalStackLayout Grid.Column="1">
 
+                    <Label Text="{Binding TotalLength}"/>
+
+                    <Label Text="Total length"/>
+
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Grid.Column="2">
+
+                    <Label Text="{Binding Depth}"/>
+
+                    <Label Text="Depth"/>
+
+                </VerticalStackLayout>
+
+            </Grid>
+                
+                
+                <Label
+                    Text="Add or select a cave project to display"/>
+                
+            </VerticalStackLayout>
+            
             <!-- Selected project dashboard -->
             
 
@@ -152,7 +181,7 @@
                     Text="3D overview"
                     Command="{Binding OpenFeatureCommand}"
                     CommandParameter="overview"
-                    IsEnabled="{Binding HasProject}"/>
+                    IsEnabled="{Binding CanGenerateGeometry}"/>
 
                 <Button
                     Grid.Row="1"
@@ -160,7 +189,7 @@
                     Text="3D cave editor"
                     Command="{Binding OpenFeatureCommand}"
                     CommandParameter="cave"
-                    IsEnabled="{Binding HasProject}"/>
+                    IsEnabled="{Binding CanGenerateGeometry}"/>
 
                 <Button
                     Grid.Row="1"
@@ -168,7 +197,7 @@
                     Text="3D SRT editor"
                     Command="{Binding OpenFeatureCommand}"
                     CommandParameter="srt"
-                    IsEnabled="{Binding HasProject}"/>
+                    IsEnabled="{Binding CanGenerateGeometry}"/>
 
                 <Button
                     Grid.Row="2"
@@ -176,7 +205,7 @@
                     Text="2D projection"
                     Command="{Binding OpenFeatureCommand}"
                     CommandParameter="projection"
-                    IsEnabled="{Binding HasProject}"/>
+                    IsEnabled="{Binding CanGenerateGeometry}"/>
 
                 <Button
                     Grid.Row="2"
@@ -184,7 +213,7 @@
                     Text="Export"
                     Command="{Binding OpenFeatureCommand}"
                     CommandParameter="export"
-                    IsEnabled="{Binding HasProject}"/>
+                    IsEnabled="{Binding HasSurveyData}"/>
 
             </Grid>
             
