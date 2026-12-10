@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+    x:Class="CaveSurvey.Views.SettingsPage"
+    x:DataType="vm:SettingsViewModel"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="30">
+
+            <Label
+                Style="{StaticResource Headline}"
+                Text="Settings"/>
+
+            <VerticalStackLayout Spacing="15">
+
+                <Label
+                    Style="{StaticResource SubHeadline}"
+                    Text="Camera settings"/>
+
+                <Grid ColumnDefinitions="*,Auto">
+
+                    <Label Text="Move sensitivity"/>
+
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding MoveSensitivity,
+                            StringFormat='{0:F2}'}"/>
+
+                </Grid>
+
+                <Slider
+                    Minimum="0.1"
+                    Maximum="3"
+                    Value="{Binding MoveSensitivity,
+                        Mode=TwoWay}"/>
+
+                <Grid ColumnDefinitions="*,Auto">
+
+                    <Label Text="Orbit sensitivity"/>
+
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding OrbitSensitivity,
+                            StringFormat='{0:F2}'}"/>
+
+                </Grid>
+
+                <Slider
+                    Minimum="0.1"
+                    Maximum="3"
+                    Value="{Binding OrbitSensitivity,
+                        Mode=TwoWay}"/>
+
+                <Button
+                    Style="{StaticResource NormalBut}"
+                    Text="Reset to defaults"
+                    Command="{Binding ResetCommand}"/>
+
+            </VerticalStackLayout>
+
+            <Button
+                Style="{StaticResource NormalBut}"
+                Text="Back"
+                Command="{Binding BackCommand}"/>
+
+        </VerticalStackLayout>
+
+    </ScrollView>
+
+</ContentPage>

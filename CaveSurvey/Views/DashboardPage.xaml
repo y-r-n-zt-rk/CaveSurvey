@@ -9,12 +9,26 @@
     Shell.NavBarIsVisible="False">
 
     <ScrollView>
-
+        
         <VerticalStackLayout Padding="20"
                              Spacing="50">
-
-            <Label Style="{StaticResource Headline}"
-                   Text="CaveSurvey"/>
+            
+            <HorizontalStackLayout
+                Spacing="10"
+                HorizontalOptions="End">
+                
+                <Label Style="{StaticResource Headline}"
+                       Text="CaveSurvey"
+                       VerticalTextAlignment="Center"/>
+                
+                <Button
+                    Style="{StaticResource NormalButBut}"
+                    Text="☰"
+                    Padding="10,0,10,7"
+                    FontSize="24"
+                    Command="{Binding OpenMenuCommand}"/>
+                
+            </HorizontalStackLayout>
 
         <VerticalStackLayout Spacing="10">
 

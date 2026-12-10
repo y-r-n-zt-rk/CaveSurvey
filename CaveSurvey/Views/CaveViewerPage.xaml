@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+    x:Class="CaveSurvey.Views.CaveViewerPage"
+    x:DataType="vm:CaveViewerViewModel"
+    Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Header -->
+
+        <Grid
+            Grid.Row="0"
+            Padding="15"
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="10">
+
+            <VerticalStackLayout Spacing="5">
+
+                <Label
+                    Style="{StaticResource SubHeadline}"
+                    Text="{Binding PageTitle}"/>
+
+                <Label
+                    Text="{Binding ProjectName}"/>
+
+            </VerticalStackLayout>
+
+            <Button
+                Grid.Column="1"
+                Style="{StaticResource NormalBut}"
+                Text="Back"
+                Command="{Binding BackCommand}"/>
+
+        </Grid>
+
+        <!-- 3D viewer -->
+
+        <HybridWebView
+            x:Name="Viewer"
+            Grid.Row="1"
+            HybridRoot="wwwroot"
+            DefaultFile="viewer.html"
+            HorizontalOptions="Fill"
+            VerticalOptions="Fill"/>
+
+        <ActivityIndicator
+            Grid.Row="1"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+            IsRunning="{Binding IsBusy}"
+            IsVisible="{Binding IsBusy}"
+            InputTransparent="True"/>
+
+        <!-- Footer -->
+
+        <Label
+            Grid.Row="2"
+            Padding="10"
+            HorizontalTextAlignment="Center"
+            FontSize="12"
+            Text="Rotate · Zoom · Pan"/>
+
+    </Grid>
+
+</ContentPage>

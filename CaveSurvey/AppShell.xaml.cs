@@ -23,5 +23,13 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(
             nameof(ExportPage),
             typeof(ExportPage));
+        
+        Routing.RegisterRoute(
+            nameof(CaveViewerPage),
+            typeof(CaveViewerPage));
+        
+        Routing.RegisterRoute(
+            nameof(SettingsPage),
+            typeof(SettingsPage));
     }
 }

@@ -169,7 +169,7 @@ public partial class DashboardViewModel : ObservableObject
                 "OK");
         }
     }
-
+    
     [RelayCommand]
     private async Task CreateProject()
     {
@@ -266,6 +266,7 @@ public partial class DashboardViewModel : ObservableObject
         SelectedProject = null;
     }
     
+    
     [RelayCommand]
     private async Task OpenFeature(string feature)
     {
@@ -302,6 +303,17 @@ public partial class DashboardViewModel : ObservableObject
 
                 break;
 
+            case "overview":
+
+                if (!CanGenerateGeometry)
+                    return;
+
+                await Shell.Current.GoToAsync(
+                    nameof(CaveViewerPage),
+                    parameters);
+
+                break;
+
             default:
 
                 parameters.Add("Feature", feature);
@@ -311,6 +323,22 @@ public partial class DashboardViewModel : ObservableObject
                     parameters);
 
                 break;
+        }
+    }
+    
+    [RelayCommand]
+    private async Task OpenMenu()
+    {
+        string? selected = await Shell.Current.DisplayActionSheetAsync(
+            "Menu",
+            "Cancel",
+            null,
+            "Settings");
+
+        if (selected == "Settings")
+        {
+            await Shell.Current.GoToAsync(
+                nameof(SettingsPage));
         }
     }
 }
