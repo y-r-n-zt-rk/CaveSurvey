@@ -74,7 +74,7 @@
 
                 <VerticalStackLayout Grid.Column="0">
 
-                    <Label Text="{Binding StationCount}"/>
+                    <Label Text="-"/>
 
                     <Label Text="Stations"/>
 
@@ -82,7 +82,7 @@
 
                 <VerticalStackLayout Grid.Column="1">
 
-                    <Label Text="{Binding TotalLength}"/>
+                    <Label Text="-"/>
 
                     <Label Text="Total length"/>
 
@@ -90,7 +90,7 @@
 
                 <VerticalStackLayout Grid.Column="2">
 
-                    <Label Text="{Binding Depth}"/>
+                    <Label Text="-"/>
 
                     <Label Text="Depth"/>
 
@@ -114,14 +114,7 @@
                            Text="Project info"/>
 
                     <Label
-                        Text="{Binding SelectedProject.Name}"
-                        Style="{StaticResource SubHeadline}"/>
-
-                    <Label
-                        Text="{Binding SelectedProject.Location}"/>
-
-                    <Label
-                        Text="{Binding SelectedProject.Description}"/>
+                        Text="{Binding SelectedProject.Name}"/>
 
                     <Grid
                         ColumnDefinitions="*,*,*"
@@ -129,7 +122,7 @@
 
                         <VerticalStackLayout Grid.Column="0">
 
-                            <Label Text="—"/>
+                            <Label Text="{Binding StationCount}"/>
 
                             <Label Text="Stations"/>
 
@@ -137,7 +130,7 @@
 
                         <VerticalStackLayout Grid.Column="1">
 
-                            <Label Text="—"/>
+                            <Label Text="{Binding TotalLength}"/>
 
                             <Label Text="Total length"/>
 
@@ -145,13 +138,19 @@
 
                         <VerticalStackLayout Grid.Column="2">
 
-                            <Label Text="—"/>
+                            <Label Text="{Binding Depth}"/>
 
                             <Label Text="Depth"/>
 
                         </VerticalStackLayout>
 
                     </Grid>
+                    
+                    <Label
+                        Text="{Binding SelectedProject.Location}"/>
+
+                    <Label
+                        Text="{Binding SelectedProject.Description}"/>
 
                 </VerticalStackLayout>
 
