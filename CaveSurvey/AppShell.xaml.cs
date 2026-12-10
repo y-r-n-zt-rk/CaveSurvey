@@ -11,5 +11,9 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(
             nameof(FeaturePage),
             typeof(FeaturePage));
+
+        Routing.RegisterRoute(
+            nameof(ProjectDetailsPage),
+            typeof(ProjectDetailsPage));
     }
 }

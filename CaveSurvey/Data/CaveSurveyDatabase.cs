@@ -1,3 +1,4 @@
+
 using SQLite;
 using CaveSurvey.Models;
 
@@ -8,6 +9,8 @@ public class CaveSurveyDatabase
     private SQLiteAsyncConnection? _database;
 
     private readonly SemaphoreSlim _initLock = new(1, 1);
+
+    // Database initialization
 
     private async Task Init()
     {
@@ -27,6 +30,8 @@ public class CaveSurveyDatabase
 
             await database.CreateTableAsync<CaveProject>();
 
+            await database.CreateTableAsync<SurveyShot>();
+
             _database = database;
         }
         finally
@@ -34,6 +39,8 @@ public class CaveSurveyDatabase
             _initLock.Release();
         }
     }
+
+    // PROJECT OPERATIONS
 
     public async Task<List<CaveProject>> GetProjectsAsync()
     {
@@ -73,6 +80,149 @@ public class CaveSurveyDatabase
     {
         await Init();
 
-        return await _database!.DeleteAsync(project);
+        int deleted = 0;
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            connection.Execute(
+                "DELETE FROM SurveyShot WHERE ProjectId = ?",
+                project.Id);
+
+            deleted = connection.Delete(project);
+        });
+
+        return deleted;
+    }
+
+    // SURVEY DATA OPERATIONS
+
+    public async Task<List<SurveyShot>> GetSurveyShotsAsync(
+        int projectId)
+    {
+        await Init();
+
+        return await _database!
+            .Table<SurveyShot>()
+            .Where(s => s.ProjectId == projectId)
+            .OrderBy(s => s.RowOrder)
+            .ToListAsync();
+    }
+
+    public async Task<int> GetSurveyShotCountAsync(
+        int projectId)
+    {
+        await Init();
+
+        return await _database!
+            .Table<SurveyShot>()
+            .Where(s => s.ProjectId == projectId)
+            .CountAsync();
+    }
+
+    public async Task SaveSurveyDataAsync(
+        int projectId,
+        List<SurveyShot> shots)
+    {
+        await Init();
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            var project = connection.Find<CaveProject>(
+                projectId);
+
+            if (project == null)
+            {
+                throw new InvalidOperationException(
+                    "Project was not found.");
+            }
+
+            // Remove previous survey rows.
+
+            connection.Execute(
+                "DELETE FROM SurveyShot WHERE ProjectId = ?",
+                projectId);
+
+            // Insert the current survey table.
+
+            for (int i = 0; i < shots.Count; i++)
+            {
+                var shot = CopySurveyShot(
+                    shots[i], projectId, i);
+
+                connection.Insert(shot);
+            }
+
+            // Update project modification date.
+
+            project.UpdatedAt = DateTime.Now;
+
+            connection.Update(project);
+        });
+    }
+
+    // CREATE PROJECT WITH IMPORTED SURVEY DATA
+
+    public async Task CreateProjectWithSurveyDataAsync(
+        CaveProject project,
+        List<SurveyShot> shots)
+    {
+        await Init();
+
+        if (project.Id != 0)
+        {
+            throw new InvalidOperationException(
+                "The project already has an ID.");
+        }
+
+        try
+        {
+            await _database!.RunInTransactionAsync(connection =>
+            {
+                project.CreatedAt = DateTime.Now;
+                project.UpdatedAt = DateTime.Now;
+
+                connection.Insert(project);
+
+                for (int i = 0; i < shots.Count; i++)
+                {
+                    var shot = CopySurveyShot(
+                        shots[i], project.Id, i);
+
+                    connection.Insert(shot);
+                }
+            });
+        }
+        catch
+        {
+            project.Id = 0;
+            throw;
+        }
+    }
+
+    // HELPER METHODS
+
+    private static SurveyShot CopySurveyShot(
+        SurveyShot source,
+        int projectId,
+        int rowOrder)
+    {
+        return new SurveyShot
+        {
+            ProjectId = projectId,
+            RowOrder = rowOrder,
+
+            From = source.From,
+            To = source.To,
+            Distance = source.Distance,
+            Compass = source.Compass,
+            Inclination = source.Inclination,
+
+            L = source.L,
+            R = source.R,
+            U = source.U,
+            D = source.D,
+
+            Notes = source.Notes
+        };
     }
 }

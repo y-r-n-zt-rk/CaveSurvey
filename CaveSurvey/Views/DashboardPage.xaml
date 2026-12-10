@@ -128,6 +128,8 @@
 
             <!-- Feature navigation -->
 
+            <VerticalStackLayout Spacing="10">
+            
             <Grid 
                 RowDefinitions="Auto,Auto,Auto"
                 ColumnDefinitions="*,*"
@@ -183,6 +185,13 @@
                     IsEnabled="{Binding HasProject}"/>
 
             </Grid>
+            
+            <Button
+                Text="Edit project"
+                Command="{Binding EditProjectCommand}"
+                IsEnabled="{Binding HasProject}"/>
+
+        </VerticalStackLayout>
 
         </VerticalStackLayout>
 

@@ -12,6 +12,8 @@ public partial class DashboardViewModel : ObservableObject
 {
     private readonly CaveSurveyDatabase _database;
 
+    private int? _returnedProjectId;
+
     public ObservableCollection<CaveProject> Projects { get; }
         = new();
 
@@ -24,18 +26,28 @@ public partial class DashboardViewModel : ObservableObject
 
     public bool HasNoProject => SelectedProject == null;
 
-    public DashboardViewModel(CaveSurveyDatabase database)
+    public DashboardViewModel(
+        CaveSurveyDatabase database)
     {
         _database = database;
+    }
+
+    public void SetReturnedProjectId(int id)
+    {
+        _returnedProjectId = id;
     }
 
     public async Task LoadProjectsAsync()
     {
         try
         {
-            int? selectedId = SelectedProject?.Id;
+            int? selectedId =
+                _returnedProjectId ?? SelectedProject?.Id;
 
-            var projects = await _database.GetProjectsAsync();
+            _returnedProjectId = null;
+
+            var projects =
+                await _database.GetProjectsAsync();
 
             Projects.Clear();
 
@@ -57,62 +69,44 @@ public partial class DashboardViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task CreateProject()
+    {
+        var parameters =
+            new ShellNavigationQueryParameters
+            {
+                { "Mode", ProjectDetailsMode.Create }
+            };
+
+        await Shell.Current.GoToAsync(
+            nameof(ProjectDetailsPage),
+            parameters);
+    }
+
+    [RelayCommand]
+    private async Task EditProject()
+    {
+        if (SelectedProject == null)
+            return;
+
+        var parameters =
+            new ShellNavigationQueryParameters
+            {
+                { "Mode", ProjectDetailsMode.Edit },
+                { "Project", SelectedProject }
+            };
+
+        await Shell.Current.GoToAsync(
+            nameof(ProjectDetailsPage),
+            parameters);
+    }
+
+    [RelayCommand]
     private async Task ImportProject()
     {
         await Shell.Current.DisplayAlertAsync(
             "Open project",
-            "Project file import will be implemented later.",
+            "CSV import will be implemented next.",
             "OK");
-    }
-
-    [RelayCommand]
-    private async Task CreateProject()
-    {
-        var page = Shell.Current;
-
-        string? name = await page.DisplayPromptAsync(
-            "New Project",
-            "Enter the cave project name:",
-            "Continue",
-            "Cancel",
-            placeholder: "Cave name");
-
-        if (string.IsNullOrWhiteSpace(name))
-            return;
-
-        string? location = await page.DisplayPromptAsync(
-            "Project Location",
-            "Enter the cave location:",
-            "Create",
-            "Cancel",
-            placeholder: "Location");
-
-        if (location == null)
-            return;
-
-        var project = new CaveProject
-        {
-            Name = name.Trim(),
-            Location = location.Trim(),
-            CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now
-        };
-
-        try
-        {
-            await _database.SaveProjectAsync(project);
-
-            Projects.Add(project);
-
-            SelectedProject = project;
-        }
-        catch (Exception ex)
-        {
-            await page.DisplayAlertAsync(
-                "Project creation error",
-                ex.Message,
-                "OK");
-        }
     }
 
     [RelayCommand]
@@ -134,11 +128,12 @@ public partial class DashboardViewModel : ObservableObject
             return;
         }
 
-        var parameters = new ShellNavigationQueryParameters
-        {
-            { "Project", SelectedProject },
-            { "Feature", feature }
-        };
+        var parameters =
+            new ShellNavigationQueryParameters
+            {
+                { "Project", SelectedProject },
+                { "Feature", feature }
+            };
 
         await Shell.Current.GoToAsync(
             nameof(FeaturePage),
