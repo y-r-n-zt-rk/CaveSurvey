@@ -54,8 +54,22 @@ public partial class DashboardViewModel : ObservableObject
     }
 
     
+    
     public async Task LoadProjectsAsync()
     {
+        try
+        {
+            await SampleProjectService.InstallAsync(
+                _database);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Sample project error",
+                ex.Message,
+                "OK");
+        }
+
         try
         {
             int? selectedId =
@@ -86,6 +100,7 @@ public partial class DashboardViewModel : ObservableObject
                 "OK");
         }
     }
+
     
     partial void OnSelectedProjectChanged(CaveProject? value)
     {
