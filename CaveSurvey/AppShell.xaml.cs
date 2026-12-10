@@ -19,5 +19,9 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(
             nameof(SurveyDataPage),
             typeof(SurveyDataPage));
+        
+        Routing.RegisterRoute(
+            nameof(ExportPage),
+            typeof(ExportPage));
     }
 }

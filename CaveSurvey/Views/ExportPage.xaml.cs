@@ -1,0 +1,32 @@
+using CaveSurvey.Data;
+using CaveSurvey.Models;
+using CaveSurvey.ViewModels;
+
+namespace CaveSurvey.Views;
+
+public partial class ExportPage :
+    ContentPage, IQueryAttributable
+{
+    private readonly ExportViewModel _viewModel;
+
+    public ExportPage()
+    {
+        InitializeComponent();
+
+        var database = new CaveSurveyDatabase();
+
+        _viewModel = new ExportViewModel(database);
+
+        BindingContext = _viewModel;
+    }
+
+    public void ApplyQueryAttributes(
+        IDictionary<string, object> query)
+    {
+        if (query.TryGetValue("Project", out var value)
+            && value is CaveProject project)
+        {
+            _viewModel.Initialize(project);
+        }
+    }
+}

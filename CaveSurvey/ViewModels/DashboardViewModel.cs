@@ -265,7 +265,6 @@ public partial class DashboardViewModel : ObservableObject
     {
         SelectedProject = null;
     }
-
     
     [RelayCommand]
     private async Task OpenFeature(string feature)
@@ -280,31 +279,38 @@ public partial class DashboardViewModel : ObservableObject
             return;
         }
 
-        if (feature == "data")
+        var parameters = new ShellNavigationQueryParameters
         {
-            var surveyParameters =
-                new ShellNavigationQueryParameters
-                {
-                    { "Project", SelectedProject }
-                };
+            { "Project", SelectedProject }
+        };
 
-            await Shell.Current.GoToAsync(
-                nameof(SurveyDataPage),
-                surveyParameters);
+        switch (feature)
+        {
+            case "data":
 
-            return;
+                await Shell.Current.GoToAsync(
+                    nameof(SurveyDataPage),
+                    parameters);
+
+                break;
+
+            case "export":
+
+                await Shell.Current.GoToAsync(
+                    nameof(ExportPage),
+                    parameters);
+
+                break;
+
+            default:
+
+                parameters.Add("Feature", feature);
+
+                await Shell.Current.GoToAsync(
+                    nameof(FeaturePage),
+                    parameters);
+
+                break;
         }
-
-        var parameters =
-            new ShellNavigationQueryParameters
-            {
-                { "Project", SelectedProject },
-                { "Feature", feature }
-            };
-
-        await Shell.Current.GoToAsync(
-            nameof(FeaturePage),
-            parameters);
     }
-
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.VisualBasic.FileIO;
 using CaveSurvey.Models;
+using System.Text;
 
 namespace CaveSurvey.Services;
 
@@ -168,5 +169,68 @@ public static class SurveyCsvService
         }
 
         return number;
+    }
+    
+    //exporting
+    
+    public static string Write(List<SurveyShot> shots)
+    {
+        var csv = new StringBuilder();
+
+        csv.AppendLine(string.Join(",", ExpectedHeaders));
+
+        foreach (var shot in shots.OrderBy(s => s.RowOrder))
+        {
+            string[] fields =
+            {
+                EscapeField(shot.From),
+
+                EscapeField(shot.To),
+
+                FormatNumber(shot.Distance),
+
+                FormatNumber(shot.Compass),
+
+                FormatNumber(shot.Inclination),
+
+                FormatNumber(shot.L),
+
+                FormatNumber(shot.R),
+
+                FormatNumber(shot.U),
+
+                FormatNumber(shot.D),
+
+                EscapeField(shot.Notes)
+            };
+
+            csv.AppendLine(string.Join(",", fields));
+        }
+
+        return csv.ToString();
+    }
+
+    private static string FormatNumber(double? value)
+    {
+        return value?.ToString(
+            CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private static string EscapeField(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return "";
+
+        if (value.Contains(',') ||
+            value.Contains('"') ||
+            value.Contains('\n') ||
+            value.Contains('\r'))
+        {
+            return "\"" +
+                   value.Replace("\"", "\"\"") +
+                   "\"";
+        }
+
+        return value;
     }
 }

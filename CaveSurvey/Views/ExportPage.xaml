@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+    x:Class="CaveSurvey.Views.ExportPage"
+    x:DataType="vm:ExportViewModel"
+    Title="Export"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="30"
+            IsEnabled="{Binding IsNotBusy}">
+
+            <Label
+                Style="{StaticResource Headline}"
+                Text="Export"/>
+
+            <Label
+                Style="{StaticResource SubHeadline}"
+                Text="{Binding ProjectName}"/>
+
+            <!-- CSV export -->
+
+            <VerticalStackLayout Spacing="10">
+
+                <Label Text="Survey data"/>
+
+                <Label
+                    Text="Export the original survey measurements."/>
+
+                <Button
+                    Text="Export CSV (.csv)"
+                    Command="{Binding ExportCsvCommand}"/>
+
+            </VerticalStackLayout>
+
+            <!-- OBJ export -->
+
+            <VerticalStackLayout Spacing="10">
+
+                <Label Text="3D cave model"/>
+
+                <Label
+                    Text="Export the polygonal cave walls."/>
+
+                <Button
+                    Text="Export OBJ (.obj)"
+                    IsEnabled="False"/>
+
+            </VerticalStackLayout>
+
+            <!-- SVG export -->
+
+            <VerticalStackLayout Spacing="10">
+
+                <Label Text="2D projection"/>
+
+                <Label
+                    Text="Export the extended elevation drawing."/>
+
+                <Button
+                    Text="Export SVG (.svg)"
+                    IsEnabled="False"/>
+
+            </VerticalStackLayout>
+
+            <ActivityIndicator
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}"/>
+
+            <Button
+                Style="{StaticResource NormalBut}"
+                Text="Back to dashboard"
+                Command="{Binding BackCommand}"/>
+
+        </VerticalStackLayout>
+
+    </ScrollView>
+
+</ContentPage>
