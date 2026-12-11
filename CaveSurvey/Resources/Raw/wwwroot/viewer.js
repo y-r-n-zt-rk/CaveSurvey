@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { OrbitControls } from "./three/OrbitControls.js";
+import {OrbitControls} from "./three/OrbitControls.js";
 
 const status = document.getElementById("status");
 
@@ -31,9 +31,51 @@ controls.enableZoom = true;
 controls.enablePan = true;
 controls.enableDamping = true;
 
+// Camera movement
+
+let moveSensitivity = 1.0;
+
+const baseMoveSpeed = 3.0;
+
+const pressedKeys = new Set();
+
+const movementKeys = new Set([
+    "KeyW",
+    "KeyA",
+    "KeyS",
+    "KeyD",
+    "Space",
+    "ShiftLeft",
+    "ShiftRight"
+]);
+
+const horizontalInput = {
+    x: 0,
+    y: 0
+};
+
+const verticalInput = {
+    x: 0,
+    y: 0
+};
+
+const movementForward = new THREE.Vector3(0, 0, -1);
+const movementRight = new THREE.Vector3();
+const movementDirection = new THREE.Vector3();
+const cameraDirection = new THREE.Vector3();
+const worldUp = new THREE.Vector3(0, 1, 0);
+
+let previousFrameTime = null;
+
 function applyCameraSettings(settings) {
-    controls.panSpeed = settings?.moveSensitivity ?? 1.0;
-    controls.rotateSpeed = settings?.orbitSensitivity ?? 1.0;
+
+    moveSensitivity =
+        settings?.moveSensitivity ?? 1.0;
+
+    controls.panSpeed = moveSensitivity;
+
+    controls.rotateSpeed =
+        settings?.orbitSensitivity ?? 1.0;
 }
 
 let viewerMode = "Overview";
@@ -245,7 +287,7 @@ function drawCave(data) {
     clearSelection();
 
     currentData = data;
-    
+
     clearGroup(stationGroup);
     clearGroup(centerlineGroup);
     clearGroup(wallShotGroup);
@@ -279,7 +321,6 @@ function drawCave(data) {
 
     // Survey legs
     for (const leg of data.legs) {
-
         const from = stations.get(leg.from);
         const to = stations.get(leg.to);
 
@@ -288,35 +329,24 @@ function drawCave(data) {
         }
 
         const points = [position(from), position(to)];
+        const geometry = new THREE.BufferGeometry().setFromPoints(points);
 
-        const geometry =
-            new THREE.BufferGeometry().setFromPoints(points);
-
-        const material =
-            leg.isWallShot
-                ? wallShotMaterial
-                : centerlineMaterial;
+        const material = leg.isWallShot
+            ? wallShotMaterial
+            : centerlineMaterial;
 
         const line = new THREE.Line(geometry, material);
 
-        if (leg.isWallShot) {
+        line.userData = {
+            type: leg.isWallShot ? "wallShot" : "station",
+            data: to
+        };
 
-            line.userData = {
-                type: "wallShot",
-                data: to
-            };
+        const group = leg.isWallShot
+            ? wallShotGroup
+            : centerlineGroup;
 
-            wallShotGroup.add(line);
-
-        } else {
-
-            line.userData = {
-                type: "station",
-                data: to
-            };
-
-            centerlineGroup.add(line);
-        }
+        group.add(line);
     }
 
     // LRUD vectors
@@ -483,8 +513,8 @@ function getStationConnections(stationName) {
 
     return {
         from: incomingLeg?.from ?? null,
-        outgoingStations: outgoingStations,
-        wallShots: wallShots
+        outgoingStations,
+        wallShots
     };
 }
 
@@ -515,11 +545,7 @@ function selectObject(selection) {
             selectionTitle.textContent =
                 "Station " + data.name;
 
-            let details =
-                "X: " + formatNumber(data.x) + " m\n" +
-                "Y: " + formatNumber(data.y) + " m\n" +
-                "Z: " + formatNumber(data.z) + " m\n\n" +
-
+            selectionDetails.textContent =
                 "From: " +
                 (connections.from ?? "Entrance") + "\n" +
 
@@ -529,20 +555,9 @@ function selectObject(selection) {
 
                 "Wall shots: " +
                 (connections.wallShots.join(", ") ||
-                    "None") + "\n\n";
+                    "None") + "\n\n" +
 
-            if (viewerMode === "CaveEditor") {
-
-                details +=
-                    "L: " + formatDistance(data.l) + "\n" +
-                    "R: " + formatDistance(data.r) + "\n" +
-                    "U: " + formatDistance(data.u) + "\n" +
-                    "D: " + formatDistance(data.d) + "\n\n";
-            }
-
-            details += "Notes: " + (data.notes || "—");
-
-            selectionDetails.textContent = details;
+                "Notes: " + (data.notes || "—");
 
             lrudSelection.hidden =
                 viewerMode !== "CaveEditor";
@@ -582,18 +597,12 @@ function selectObject(selection) {
                 "From: " +
                 (incomingLeg?.from ?? "—") + "\n\n" +
 
-                "X: " + formatNumber(data.x) + " m\n" +
-                "Y: " + formatNumber(data.y) + " m\n" +
-                "Z: " + formatNumber(data.z) + " m\n\n" +
-
                 "Notes: " + (data.notes || "—");
 
             break;
         }
 
         default:
-
-            clearSelection();
             return;
     }
 
@@ -673,83 +682,58 @@ function pickObject(clientX, clientY) {
     selectObject(intersections[0].object.userData);
 }
 
-renderer.domElement.addEventListener(
-    "pointerdown",
-    event => {
+// Pointer selection
+function pointerDistance(event) {
+    return Math.hypot(
+        event.clientX - pointerStart.x,
+        event.clientY - pointerStart.y
+    );
+}
 
-        if (!event.isPrimary || event.button !== 0)
-            return;
-
-        pointerStart = {
-            x: event.clientX,
-            y: event.clientY,
-            id: event.pointerId
-        };
-    }
-);
-
-renderer.domElement.addEventListener(
-    "pointerup",
-    event => {
-
-        if (!pointerStart ||
-            pointerStart.id !== event.pointerId) {
-
-            return;
-        }
-
-        const distance = Math.hypot(
-            event.clientX - pointerStart.x,
-            event.clientY - pointerStart.y
-        );
-
+renderer.domElement.addEventListener("pointerdown", event => {
+    if (!event.isPrimary) {
         pointerStart = null;
-
-        if (distance <= 5) {
-
-            pickObject(
-                event.clientX,
-                event.clientY
-            );
-        }
+        return;
     }
-);
 
-//pointer for selecting
+    if (event.button !== 0) {
+        return;
+    }
 
-renderer.domElement.addEventListener(
-    "pointercancel",
-    () => {
+    pointerStart = {
+        x: event.clientX,
+        y: event.clientY,
+        id: event.pointerId
+    };
+});
+
+renderer.domElement.addEventListener("pointermove", event => {
+    if (!pointerStart || pointerStart.id !== event.pointerId) {
+        return;
+    }
+
+    if (pointerDistance(event) > 5) {
         pointerStart = null;
     }
-);
+});
 
-renderer.domElement.addEventListener(
-    "pointermove",
-    event => {
-
-        if (!pointerStart ||
-            pointerStart.id !== event.pointerId)
-            return;
-
-        const distance = Math.hypot(
-            event.clientX - pointerStart.x,
-            event.clientY - pointerStart.y
-        );
-
-        if (distance > 5)
-            pointerStart = null;
+renderer.domElement.addEventListener("pointerup", event => {
+    if (!pointerStart || pointerStart.id !== event.pointerId) {
+        return;
     }
-);
 
-renderer.domElement.addEventListener(
-    "pointerdown",
-    event => {
+    const distance = pointerDistance(event);
 
-        if (!event.isPrimary)
-            pointerStart = null;
+    pointerStart = null;
+
+    if (distance <= 5) {
+        pickObject(event.clientX, event.clientY);
     }
-);
+});
+
+renderer.domElement.addEventListener("pointercancel", () => {
+    pointerStart = null;
+});
 
 document.getElementById("clearSelection")
     .addEventListener("click", clearSelection);
@@ -831,19 +815,22 @@ function configureViewer(mode, editPermissions) {
     };
 
     const isCaveEditor = viewerMode === "CaveEditor";
+    const isOverview = viewerMode === "Overview";
+
+    const allowWallShots = isCaveEditor || isOverview;
 
     setVisibility("showWalls", true);
     setVisibility("showWireframe", false);
     setVisibility("showStations", true);
     setVisibility("showCenterline", true);
 
-    setVisibility("showWallShots", isCaveEditor);
+    setVisibility("showWallShots", allowWallShots);
     setVisibility("showLrud", isCaveEditor);
 
-    setControlAvailable("showWallShots", isCaveEditor);
+    setControlAvailable("showWallShots", allowWallShots);
     setControlAvailable("showLrud", isCaveEditor);
 
-    setWallOpacity(isCaveEditor ? 30 : 100);
+    setWallOpacity(30);
 
     const legend = document.getElementById("legend");
 
@@ -863,6 +850,297 @@ function setControlAvailable(id, available) {
     if (label) {
         label.style.display = available ? "" : "none";
     }
+}
+
+// Keyboard movement
+
+window.addEventListener("keydown", event => {
+
+    if (!movementKeys.has(event.code)) {
+        return;
+    }
+
+    if (
+        event.target instanceof HTMLElement &&
+        event.target.matches(
+            "input, textarea, select, button, [contenteditable]"
+        )
+    ) {
+        return;
+    }
+
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+    }
+
+    event.preventDefault();
+
+    pressedKeys.add(event.code);
+});
+
+window.addEventListener("keyup", event => {
+
+    pressedKeys.delete(event.code);
+});
+
+window.addEventListener("blur", () => {
+
+    pressedKeys.clear();
+});
+
+document.addEventListener("visibilitychange", () => {
+
+    if (document.hidden) {
+        pressedKeys.clear();
+    }
+});
+
+// Joystick movement
+
+function bindJoystick(id, input, verticalOnly = false) {
+
+    const joystick = document.getElementById(id);
+
+    const knob =
+        joystick.querySelector(".joystickKnob");
+
+    let activePointer = null;
+
+    function updateJoystick(event) {
+
+        const rect =
+            joystick.getBoundingClientRect();
+
+        const centerX =
+            rect.left + rect.width / 2;
+
+        const centerY =
+            rect.top + rect.height / 2;
+
+        const radius =
+            (rect.height - knob.offsetHeight) / 2;
+
+        if (radius <= 0) {
+            return;
+        }
+
+        let x = event.clientX - centerX;
+        let y = event.clientY - centerY;
+
+        if (verticalOnly) {
+            x = 0;
+        }
+
+        const distance = Math.hypot(x, y);
+
+        if (distance > radius) {
+
+            x = x / distance * radius;
+            y = y / distance * radius;
+        }
+
+        input.x = x / radius;
+        input.y = -y / radius;
+
+        knob.style.transform =
+            `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+    }
+
+    function resetJoystick() {
+
+        const pointerId = activePointer;
+
+        activePointer = null;
+
+        input.x = 0;
+        input.y = 0;
+
+        knob.style.transform =
+            "translate(-50%, -50%)";
+
+        if (
+            pointerId !== null &&
+            joystick.hasPointerCapture(pointerId)
+        ) {
+            joystick.releasePointerCapture(pointerId);
+        }
+    }
+
+    joystick.addEventListener("pointerdown", event => {
+
+        if (activePointer !== null) {
+            return;
+        }
+
+        if (
+            event.pointerType === "mouse" &&
+            event.button !== 0
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        activePointer = event.pointerId;
+
+        joystick.setPointerCapture(event.pointerId);
+
+        updateJoystick(event);
+    });
+
+    joystick.addEventListener("pointermove", event => {
+
+        if (event.pointerId !== activePointer) {
+            return;
+        }
+
+        event.preventDefault();
+
+        updateJoystick(event);
+    });
+
+    joystick.addEventListener("pointerup", event => {
+
+        if (event.pointerId === activePointer) {
+            resetJoystick();
+        }
+    });
+
+    joystick.addEventListener("pointercancel", event => {
+
+        if (event.pointerId === activePointer) {
+            resetJoystick();
+        }
+    });
+
+    joystick.addEventListener("lostpointercapture", event => {
+
+        if (event.pointerId === activePointer) {
+            resetJoystick();
+        }
+    });
+
+    window.addEventListener("blur", resetJoystick);
+
+    document.addEventListener("visibilitychange", () => {
+
+        if (document.hidden) {
+            resetJoystick();
+        }
+    });
+}
+
+bindJoystick(
+    "horizontalJoystick",
+    horizontalInput
+);
+
+bindJoystick(
+    "verticalJoystick",
+    verticalInput,
+    true
+);
+
+// Translate camera and orbit target together
+
+function updateCameraMovement(deltaTime) {
+
+    let forward = horizontalInput.y;
+    let right = horizontalInput.x;
+    let up = verticalInput.y;
+
+    if (pressedKeys.has("KeyW")) {
+        forward += 1;
+    }
+
+    if (pressedKeys.has("KeyS")) {
+        forward -= 1;
+    }
+
+    if (pressedKeys.has("KeyA")) {
+        right -= 1;
+    }
+
+    if (pressedKeys.has("KeyD")) {
+        right += 1;
+    }
+
+    if (pressedKeys.has("Space")) {
+        up += 1;
+    }
+
+    if (
+        pressedKeys.has("ShiftLeft") ||
+        pressedKeys.has("ShiftRight")
+    ) {
+        up -= 1;
+    }
+
+    forward = THREE.MathUtils.clamp(forward, -1, 1);
+    right = THREE.MathUtils.clamp(right, -1, 1);
+    up = THREE.MathUtils.clamp(up, -1, 1);
+
+    if (forward === 0 && right === 0 && up === 0) {
+        return;
+    }
+
+    // Get the horizontal viewing direction.
+
+    camera.getWorldDirection(cameraDirection);
+
+    cameraDirection.y = 0;
+
+    if (cameraDirection.lengthSq() > 0.000001) {
+
+        movementForward
+            .copy(cameraDirection)
+            .normalize();
+    }
+
+    // Calculate the horizontal right direction.
+
+    movementRight
+        .crossVectors(movementForward, worldUp)
+        .normalize();
+
+    // Combine movement directions.
+
+    movementDirection.set(0, 0, 0);
+
+    movementDirection.addScaledVector(
+        movementForward,
+        forward
+    );
+
+    movementDirection.addScaledVector(
+        movementRight,
+        right
+    );
+
+    movementDirection.addScaledVector(
+        worldUp,
+        up
+    );
+
+    // Prevent diagonal movement from being faster.
+
+    if (movementDirection.lengthSq() > 1) {
+        movementDirection.normalize();
+    }
+
+    const speed =
+        baseMoveSpeed * moveSensitivity;
+
+    movementDirection.multiplyScalar(
+        speed * deltaTime
+    );
+
+    // Move both camera and target.
+
+    camera.position.add(movementDirection);
+
+    controls.target.add(movementDirection);
 }
 
 // Reset camera
@@ -891,8 +1169,21 @@ window.addEventListener("resize", () => {
 });
 
 // Rendering loop
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop(time => {
+
+    const deltaTime = previousFrameTime === null
+        ? 0
+        : Math.min(
+            (time - previousFrameTime) / 1000,
+            0.05
+        );
+
+    previousFrameTime = time;
+
+    updateCameraMovement(deltaTime);
+
     controls.update();
+
     renderer.render(scene, camera);
 });
 

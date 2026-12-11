@@ -20,6 +20,21 @@
         }
     </script>
 
+    <script>
+        window.addEventListener("error", event => {
+            alert(
+                "JavaScript error:\n" +
+                event.message +
+                "\nFile: " + event.filename +
+                "\nLine: " + event.lineno
+            );
+        });
+
+        window.addEventListener("unhandledrejection", event => {
+            alert("JavaScript promise error:\n" + event.reason);
+        });
+    </script>
+    
 </head>
 
 <body>
@@ -102,6 +117,30 @@
     <button id="clearSelection">
         Clear selection
     </button>
+
+</div>
+
+<div id="movementControls">
+
+    <div id="horizontalJoystick" class="joystick">
+
+        <span class="pole pole-top">▲</span>
+        <span class="pole pole-left">◀</span>
+        <span class="pole pole-bottom">▼</span>
+        <span class="pole pole-right">▶</span>
+
+        <div class="joystickKnob"></div>
+
+    </div>
+
+    <div id="verticalJoystick" class="joystick">
+
+        <span class="pole pole-top">▲</span>
+        <span class="pole pole-bottom">▼</span>
+
+        <div class="joystickKnob"></div>
+
+    </div>
 
 </div>
 
