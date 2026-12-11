@@ -13,6 +13,14 @@ public partial class CaveViewerViewModel : ObservableObject
     private readonly CaveSurveyDatabase _database;
 
     private CaveProject? _project;
+    
+    public ViewerMode Mode { get; private set; }
+
+    public bool CanEditCave =>
+        Mode == ViewerMode.CaveEditor;
+
+    public bool CanEditAnchors =>
+        Mode == ViewerMode.SrtEditor;
 
     [ObservableProperty]
     private string projectName = "";
@@ -28,13 +36,28 @@ public partial class CaveViewerViewModel : ObservableObject
         _database = database;
     }
 
-    public void Initialize(CaveProject project)
+    public void Initialize(
+        CaveProject project,
+        ViewerMode mode)
     {
         _project = project;
 
-        ProjectName = project.Name;
-    }
+        Mode = mode;
 
+        ProjectName = project.Name;
+
+        PageTitle = mode switch
+        {
+            ViewerMode.Overview => "3D overview",
+
+            ViewerMode.CaveEditor => "3D cave editor",
+
+            ViewerMode.SrtEditor => "3D SRT editor",
+
+            _ => "3D viewer"
+        };
+    }
+    
     public async Task<string> LoadGeometryAsync()
     {
         var project = _project;
@@ -78,6 +101,15 @@ public partial class CaveViewerViewModel : ObservableObject
 
                 var data = new
                 {
+                    viewerMode = Mode.ToString(),
+
+                    permissions = new
+                    {
+                        canEditCave = CanEditCave,
+
+                        canEditAnchors = CanEditAnchors
+                    },
+
                     cameraSettings = new
                     {
                         moveSensitivity =

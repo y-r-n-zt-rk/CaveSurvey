@@ -267,6 +267,7 @@ public partial class DashboardViewModel : ObservableObject
     }
     
     
+    
     [RelayCommand]
     private async Task OpenFeature(string feature)
     {
@@ -304,9 +305,24 @@ public partial class DashboardViewModel : ObservableObject
                 break;
 
             case "overview":
+            case "cave":
+            case "srt":
 
                 if (!CanGenerateGeometry)
                     return;
+
+                ViewerMode mode = feature switch
+                {
+                    "overview" => ViewerMode.Overview,
+
+                    "cave" => ViewerMode.CaveEditor,
+
+                    "srt" => ViewerMode.SrtEditor,
+
+                    _ => ViewerMode.Overview
+                };
+
+                parameters.Add("Mode", mode);
 
                 await Shell.Current.GoToAsync(
                     nameof(CaveViewerPage),

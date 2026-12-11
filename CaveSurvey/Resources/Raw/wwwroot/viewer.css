@@ -67,3 +67,41 @@ canvas {
 #legend span {
     margin-right: 12px;
 }
+
+#selectionPanel {
+    position: absolute;
+    bottom: 40px;
+    right: 10px;
+    padding: 12px;
+    min-width: 160px;
+    max-width: 220px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.75);
+    color: white;
+    font-size: 13px;
+    z-index: 20;
+}
+
+#selectionDetails {
+    white-space: pre-wrap;
+    margin: 10px 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#selectionPanel button {
+    padding: 6px;
+    cursor: pointer;
+}
+
+#lrudSelection {
+    margin-bottom: 10px;
+}
+
+#lrudSelection button {
+    min-width: 30px;
+}
+
+#clearSelection {
+    width: 100%;
+}
