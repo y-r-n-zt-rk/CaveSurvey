@@ -39,7 +39,15 @@ public partial class CaveViewerPage :
         if (query.TryGetValue("Project", out var value)
             && value is CaveProject project)
         {
-            _viewModel.Initialize(project);
+            ViewerMode mode = ViewerMode.Overview;
+
+            if (query.TryGetValue("Mode", out var modeValue)
+                && modeValue is ViewerMode selectedMode)
+            {
+                mode = selectedMode;
+            }
+
+            _viewModel.Initialize(project, mode);
 
             _projectReady = true;
 
