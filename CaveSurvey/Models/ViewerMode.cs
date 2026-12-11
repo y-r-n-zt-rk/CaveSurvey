@@ -4,5 +4,6 @@ public enum ViewerMode
 {
     Overview,
     CaveEditor,
-    SrtEditor
+    SrtEditor,
+    MapProjection
 }

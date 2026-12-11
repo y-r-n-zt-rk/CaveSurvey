@@ -283,25 +283,21 @@ function drawCave(data) {
         const from = stations.get(leg.from);
         const to = stations.get(leg.to);
 
-        if (!from || !to)
+        if (!from || !to) {
             continue;
+        }
 
-        const points = [
-            position(from),
-            position(to)
-        ];
+        const points = [position(from), position(to)];
 
-        const geometry = new THREE.BufferGeometry()
-            .setFromPoints(points);
+        const geometry =
+            new THREE.BufferGeometry().setFromPoints(points);
 
-        const material = leg.isWallShot
-            ? wallShotMaterial
-            : centerlineMaterial;
+        const material =
+            leg.isWallShot
+                ? wallShotMaterial
+                : centerlineMaterial;
 
-        const line = new THREE.Line(
-            geometry,
-            material
-        );
+        const line = new THREE.Line(geometry, material);
 
         if (leg.isWallShot) {
 
@@ -313,6 +309,11 @@ function drawCave(data) {
             wallShotGroup.add(line);
 
         } else {
+
+            line.userData = {
+                type: "station",
+                data: to
+            };
 
             centerlineGroup.add(line);
         }
@@ -425,22 +426,25 @@ function highlightSelection(selection) {
 
     const groups = [
         stationGroup,
+        centerlineGroup,
         wallShotGroup,
         lrudGroup
     ];
 
     for (const group of groups) {
 
-        if (!group.visible)
+        if (!group.visible) {
             continue;
+        }
 
         for (const object of group.children) {
 
             const info = object.userData;
 
-            if (info.type === selection.type &&
-                info.data === selection.data) {
-
+            if (
+                info.type === selection.type &&
+                info.data === selection.data
+            ) {
                 highlightObject(object);
             }
         }
@@ -457,7 +461,41 @@ function formatDistance(meters) {
     return formatNumber(meters * 100) + " cm";
 }
 
+function getStationConnections(stationName) {
+
+    const incomingLeg = currentData.legs.find(
+        leg =>
+            leg.to === stationName &&
+            !leg.isWallShot
+    );
+
+    const outgoingLegs = currentData.legs.filter(
+        leg => leg.from === stationName
+    );
+
+    const outgoingStations = outgoingLegs
+        .filter(leg => !leg.isWallShot)
+        .map(leg => leg.to);
+
+    const wallShots = outgoingLegs
+        .filter(leg => leg.isWallShot)
+        .map(leg => leg.to);
+
+    return {
+        from: incomingLeg?.from ?? null,
+        outgoingStations: outgoingStations,
+        wallShots: wallShots
+    };
+}
+
 function selectObject(selection) {
+
+    if (
+        viewerMode !== "CaveEditor" &&
+        selection.type !== "station"
+    ) {
+        return;
+    }
 
     clearSelection();
 
@@ -469,59 +507,93 @@ function selectObject(selection) {
 
     switch (selection.type) {
 
-        case "station":
+        case "station": {
+
+            const connections =
+                getStationConnections(data.name);
 
             selectionTitle.textContent =
                 "Station " + data.name;
 
-            selectionDetails.textContent =
+            let details =
                 "X: " + formatNumber(data.x) + " m\n" +
                 "Y: " + formatNumber(data.y) + " m\n" +
                 "Z: " + formatNumber(data.z) + " m\n\n" +
-                "L: " + formatDistance(data.l) + "\n" +
-                "R: " + formatDistance(data.r) + "\n" +
-                "U: " + formatDistance(data.u) + "\n" +
-                "D: " + formatDistance(data.d) + "\n\n" +
-                "Notes: " + (data.notes || "—");
+
+                "From: " +
+                (connections.from ?? "Entrance") + "\n" +
+
+                "Outgoing stations: " +
+                (connections.outgoingStations.join(", ") ||
+                    "None") + "\n" +
+
+                "Wall shots: " +
+                (connections.wallShots.join(", ") ||
+                    "None") + "\n\n";
+
+            if (viewerMode === "CaveEditor") {
+
+                details +=
+                    "L: " + formatDistance(data.l) + "\n" +
+                    "R: " + formatDistance(data.r) + "\n" +
+                    "U: " + formatDistance(data.u) + "\n" +
+                    "D: " + formatDistance(data.d) + "\n\n";
+            }
+
+            details += "Notes: " + (data.notes || "—");
+
+            selectionDetails.textContent = details;
 
             lrudSelection.hidden =
-                viewerMode === "SrtEditor";
+                viewerMode !== "CaveEditor";
 
             break;
+        }
 
         case "lrud":
 
             selectionTitle.textContent =
-                data.stationName + " — " +
-                data.direction;
+                data.stationName + " — " + data.direction;
 
             selectionDetails.textContent =
                 "Distance: " +
                 formatDistance(data.length) + "\n" +
+
                 "Compass: " +
                 formatNumber(data.compass) + "°\n" +
+
                 "Inclination: " +
                 formatNumber(data.inclination) + "°";
 
             break;
 
-        case "wallShot":
+        case "wallShot": {
+
+            const incomingLeg = currentData.legs.find(
+                leg =>
+                    leg.isWallShot &&
+                    leg.to === data.name
+            );
 
             selectionTitle.textContent =
                 "Wall shot " + data.name;
 
             selectionDetails.textContent =
+                "From: " +
+                (incomingLeg?.from ?? "—") + "\n\n" +
+
                 "X: " + formatNumber(data.x) + " m\n" +
                 "Y: " + formatNumber(data.y) + " m\n" +
                 "Z: " + formatNumber(data.z) + " m\n\n" +
+
                 "Notes: " + (data.notes || "—");
 
             break;
+        }
 
         default:
 
             clearSelection();
-
             return;
     }
 
@@ -532,7 +604,7 @@ function selectLrudDirection(direction) {
 
     if (!currentData ||
         selectedObject?.type !== "station" ||
-        viewerMode === "SrtEditor") {
+        viewerMode !== "CaveEditor") {
 
         return;
     }
@@ -571,45 +643,34 @@ function pickObject(clientX, clientY) {
     const candidates = [];
 
     if (stationGroup.visible) {
-
-        candidates.push(
-            ...stationGroup.children
-        );
+        candidates.push(...stationGroup.children);
     }
 
-    if (viewerMode !== "SrtEditor") {
+    if (centerlineGroup.visible) {
+        candidates.push(...centerlineGroup.children);
+    }
+
+    if (viewerMode === "CaveEditor") {
 
         if (lrudGroup.visible) {
-
-            candidates.push(
-                ...lrudGroup.children
-            );
+            candidates.push(...lrudGroup.children);
         }
 
         if (wallShotGroup.visible) {
-
-            candidates.push(
-                ...wallShotGroup.children
-            );
+            candidates.push(...wallShotGroup.children);
         }
     }
 
     const intersections =
-        raycaster.intersectObjects(
-            candidates,
-            false
-        );
+        raycaster.intersectObjects(candidates, false);
 
     if (intersections.length === 0) {
 
         clearSelection();
-
         return;
     }
 
-    const hit = intersections[0].object;
-
-    selectObject(hit.userData);
+    selectObject(intersections[0].object.userData);
 }
 
 renderer.domElement.addEventListener(
@@ -756,40 +817,51 @@ function setWallOpacity(value) {
 }
 
 function configureViewer(mode, editPermissions) {
+
     viewerMode = mode ?? "Overview";
 
     permissions = {
         canEditCave:
             viewerMode === "CaveEditor" &&
             editPermissions?.canEditCave === true,
+
         canEditAnchors:
             viewerMode === "SrtEditor" &&
             editPermissions?.canEditAnchors === true
     };
+
+    const isCaveEditor = viewerMode === "CaveEditor";
 
     setVisibility("showWalls", true);
     setVisibility("showWireframe", false);
     setVisibility("showStations", true);
     setVisibility("showCenterline", true);
 
-    switch (viewerMode) {
-        case "CaveEditor":
-            setVisibility("showWallShots", true);
-            setVisibility("showLrud", true);
-            setWallOpacity(30);
-            break;
+    setVisibility("showWallShots", isCaveEditor);
+    setVisibility("showLrud", isCaveEditor);
 
-        case "SrtEditor":
-            setVisibility("showWallShots", false);
-            setVisibility("showLrud", false);
-            setWallOpacity(100);
-            break;
+    setControlAvailable("showWallShots", isCaveEditor);
+    setControlAvailable("showLrud", isCaveEditor);
 
-        default:
-            setVisibility("showWallShots", true);
-            setVisibility("showLrud", true);
-            setWallOpacity(100);
-            break;
+    setWallOpacity(isCaveEditor ? 30 : 100);
+
+    const legend = document.getElementById("legend");
+
+    if (legend) {
+        legend.style.display = isCaveEditor ? "" : "none";
+    }
+}
+
+function setControlAvailable(id, available) {
+
+    const checkbox = document.getElementById(id);
+
+    checkbox.disabled = !available;
+
+    const label = checkbox.closest("label");
+
+    if (label) {
+        label.style.display = available ? "" : "none";
     }
 }
 
