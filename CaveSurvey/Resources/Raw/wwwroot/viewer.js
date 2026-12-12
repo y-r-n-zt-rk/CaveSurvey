@@ -113,6 +113,24 @@ const selectionDetails =
 const lrudSelection =
     document.getElementById("lrudSelection");
 
+const editSelection =
+    document.getElementById("editSelection");
+
+const lrudEditor =
+    document.getElementById("lrudEditor");
+
+const lrudDistance =
+    document.getElementById("lrudDistance");
+
+const lrudEditorError =
+    document.getElementById("lrudEditorError");
+
+const confirmLrudEdit =
+    document.getElementById("confirmLrudEdit");
+
+const cancelLrudEdit =
+    document.getElementById("cancelLrudEdit");
+
 // Lighting
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
 scene.add(ambientLight);
@@ -282,7 +300,17 @@ function drawLrudVector(vector) {
 }
 
 // Draw the entire cave.
-function drawCave(data) {
+function drawCave(data, preserveView = false) {
+
+    const previousSelection =
+        preserveView && selectedObject
+            ? {
+                type: selectedObject.type,
+                name: selectedObject.data.name,
+                stationName: selectedObject.data.stationName,
+                direction: selectedObject.data.direction
+            }
+            : null;
 
     clearSelection();
 
@@ -357,7 +385,10 @@ function drawCave(data) {
     // Cave walls
     drawWalls(data.wallMesh);
 
-    fitCamera(data.stations, data.lrudVectors);
+    if (!preserveView) {
+
+        fitCamera(data.stations, data.lrudVectors);
+    }
 
     const wallShots = data.stations.filter((s) => s.isWallShot).length;
     const visibleLrud = data.lrudVectors.filter((v) => v.length > 0).length;
@@ -383,6 +414,39 @@ function drawCave(data) {
         "\n" +
         "Wall triangles: " +
         triangleCount;
+
+    if (previousSelection) {
+
+        if (previousSelection.type === "lrud") {
+
+            const vector = data.lrudVectors.find(v =>
+                v.stationName === previousSelection.stationName &&
+                v.direction === previousSelection.direction
+            );
+
+            if (vector) {
+
+                selectObject({
+                    type: "lrud",
+                    data: vector
+                });
+            }
+
+        } else {
+
+            const station = data.stations.find(s =>
+                s.name === previousSelection.name
+            );
+
+            if (station) {
+
+                selectObject({
+                    type: previousSelection.type,
+                    data: station
+                });
+            }
+        }
+    }
 }
 
 // Fit the cave in the camera.
@@ -435,6 +499,16 @@ function clearSelection() {
     selectionPanel.hidden = true;
 
     lrudSelection.hidden = true;
+
+    editSelection.hidden = true;
+
+    lrudEditor.hidden = true;
+
+    lrudEditorError.textContent = "";
+
+    selectionDetails.hidden = false;
+
+    document.getElementById("clearSelection").hidden = false;
 }
 
 function highlightObject(object) {
@@ -580,6 +654,8 @@ function selectObject(selection) {
                 "Inclination: " +
                 formatNumber(data.inclination) + "°";
 
+            editSelection.hidden = !permissions.canEditCave;
+
             break;
 
         case "wallShot": {
@@ -607,6 +683,95 @@ function selectObject(selection) {
     }
 
     selectionPanel.hidden = false;
+}
+
+function openLrudEditor() {
+
+    if (!permissions.canEditCave ||
+        selectedObject?.type !== "lrud") {
+        return;
+    }
+
+    lrudDistance.value =
+        Number((selectedObject.data.length * 100).toFixed(8));
+
+    lrudEditorError.textContent = "";
+
+    selectionDetails.hidden = true;
+
+    editSelection.hidden = true;
+
+    lrudEditor.hidden = false;
+
+    document.getElementById("clearSelection").hidden = true;
+
+    lrudDistance.focus();
+
+    lrudDistance.select();
+}
+
+function closeLrudEditor() {
+
+    lrudEditor.hidden = true;
+
+    lrudEditorError.textContent = "";
+
+    selectionDetails.hidden = false;
+
+    editSelection.hidden =
+        !permissions.canEditCave ||
+        selectedObject?.type !== "lrud";
+
+    document.getElementById("clearSelection").hidden = false;
+}
+
+function submitLrudEdit() {
+
+    if (!permissions.canEditCave ||
+        selectedObject?.type !== "lrud") {
+        return;
+    }
+
+    const value = lrudDistance.value.trim();
+
+    const distance = Number(value);
+
+    if (value === "" ||
+        !Number.isFinite(distance) ||
+        distance < 0) {
+
+        lrudEditorError.textContent =
+            "Enter a valid non-negative distance.";
+
+        return;
+    }
+
+    const request = {
+        action: "editLrud",
+
+        stationName:
+        selectedObject.data.stationName,
+
+        direction:
+        selectedObject.data.direction,
+
+        distance: distance
+    };
+
+    try {
+
+        window.HybridWebView.SendRawMessage(
+            JSON.stringify(request)
+        );
+
+        lrudDistance.blur();
+
+        closeLrudEditor();
+
+    } catch (error) {
+
+        lrudEditorError.textContent = error.message;
+    }
 }
 
 function selectLrudDirection(direction) {
@@ -683,29 +848,37 @@ function pickObject(clientX, clientY) {
 }
 
 // Pointer selection
-function pointerDistance(event) {
+function pointerDistance(event) 
+{
     return Math.hypot(
         event.clientX - pointerStart.x,
         event.clientY - pointerStart.y
     );
 }
 
-renderer.domElement.addEventListener("pointerdown", event => {
-    if (!event.isPrimary) {
-        pointerStart = null;
-        return;
-    }
+renderer.domElement.addEventListener
+(
+    "pointerdown", event => 
+    {
+        if (!event.isPrimary) 
+        {
+            pointerStart = null;
+            return;
+        }
+        
+        if (event.button !== 0) 
+        {
+            return;
+        }
 
-    if (event.button !== 0) {
-        return;
+        pointerStart = 
+            {
+                x: event.clientX,
+                y: event.clientY,
+                id: event.pointerId
+            };
     }
-
-    pointerStart = {
-        x: event.clientX,
-        y: event.clientY,
-        id: event.pointerId
-    };
-});
+);
 
 renderer.domElement.addEventListener("pointermove", event => {
     if (!pointerStart || pointerStart.id !== event.pointerId) {
@@ -748,6 +921,37 @@ for (const button of
         );
     });
 }
+
+editSelection.addEventListener(
+    "click",
+    openLrudEditor
+);
+
+confirmLrudEdit.addEventListener(
+    "click",
+    submitLrudEdit
+);
+
+cancelLrudEdit.addEventListener(
+    "click",
+    closeLrudEditor
+);
+
+lrudDistance.addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+
+        event.preventDefault();
+
+        submitLrudEdit();
+
+    } else if (event.key === "Escape") {
+
+        event.preventDefault();
+
+        closeLrudEditor();
+    }
+});
 
 // Visibility controls
 function bindVisibility(id, group) {
@@ -1149,17 +1353,37 @@ document.getElementById("resetCamera").addEventListener("click", () => {
 });
 
 // Receive geometry from C#.
-window.addEventListener("HybridWebViewMessageReceived", (event) => {
-    try {
-        const data = JSON.parse(event.detail.message);
+window.addEventListener(
+    "HybridWebViewMessageReceived",
+    event => {
 
-        applyCameraSettings(data.cameraSettings);
-        configureViewer(data.viewerMode, data.permissions);
-        drawCave(data);
-    } catch (error) {
-        status.textContent = "ERROR:\n" + error.message;
+        try {
+
+            const data =
+                JSON.parse(event.detail.message);
+
+            const isFirstLoad =
+                currentData === null;
+
+            if (isFirstLoad) {
+
+                applyCameraSettings(data.cameraSettings);
+
+                configureViewer(
+                    data.viewerMode,
+                    data.permissions
+                );
+            }
+
+            drawCave(data, !isFirstLoad);
+
+        } catch (error) {
+
+            status.textContent =
+                "ERROR:\n" + error.message;
+        }
     }
-});
+);
 
 // Window resizing
 window.addEventListener("resize", () => {

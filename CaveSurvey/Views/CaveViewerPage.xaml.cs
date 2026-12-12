@@ -2,6 +2,7 @@
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.ViewModels;
+using System.Text.Json;
 
 namespace CaveSurvey.Views;
 
@@ -77,16 +78,78 @@ public partial class CaveViewerPage :
         object? sender,
         HybridWebViewRawMessageReceivedEventArgs e)
     {
-        if (e.Message != "ready")
-            return;
-
         MainThread.BeginInvokeOnMainThread(async () =>
         {
-            _viewerReady = true;
+            if (e.Message == "ready")
+            {
+                _viewerReady = true;
 
-            _geometryLoaded = false;
+                _geometryLoaded = false;
 
-            await LoadViewerAsync();
+                await LoadViewerAsync();
+
+                return;
+            }
+
+            if (!_isAppearing ||
+                !_geometryLoaded ||
+                _isLoading ||
+                !_viewModel.CanEditCave)
+            {
+                return;
+            }
+
+            _isLoading = true;
+
+            try
+            {
+                var request =
+                    JsonSerializer.Deserialize<CaveEditRequest>(
+                        e.Message,
+                        new JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true
+                        });
+
+                if (request == null)
+                    return;
+
+                switch (request.Action)
+                {
+                    case "editLrud":
+                        _viewModel.EditLrudDistance(
+                            request.StationName,
+                            request.Direction,
+                            request.Distance);
+
+                        break;
+
+                    default:
+                        return;
+                }
+
+                string json =
+                    await _viewModel.LoadGeometryAsync();
+
+                if (_isAppearing)
+                {
+                    Viewer.SendRawMessage(json);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (_isAppearing)
+                {
+                    await DisplayAlertAsync(
+                        "Editing error",
+                        ex.Message,
+                        "OK");
+                }
+            }
+            finally
+            {
+                _isLoading = false;
+            }
         });
     }
 

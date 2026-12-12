@@ -196,3 +196,31 @@ canvas {
     top: 50%;
     transform: translateY(-50%);
 }
+
+#editSelection {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#lrudEditor label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+#lrudDistance {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    margin-bottom: 8px;
+}
+
+#lrudEditor button {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#lrudEditorError {
+    color: #ee6666;
+    font-size: 12px;
+    margin-bottom: 6px;
+}

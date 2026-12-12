@@ -31,6 +31,12 @@ public class CaveSurveyDatabase
 
             await database.CreateTableAsync<SurveyShot>();
 
+            await database.CreateTableAsync<SurveyCorrection>();
+
+            await database.CreateTableAsync<AddedWallShot>();
+
+            await database.CreateTableAsync<CaveEditState>();
+
             _database = database;
         }
         finally
@@ -75,7 +81,8 @@ public class CaveSurveyDatabase
         return await _database!.UpdateAsync(project);
     }
 
-    public async Task<int> DeleteProjectAsync(CaveProject project)
+    public async Task<int> DeleteProjectAsync(
+        CaveProject project)
     {
         await Init();
 
@@ -83,6 +90,18 @@ public class CaveSurveyDatabase
 
         await _database!.RunInTransactionAsync(connection =>
         {
+            connection.Execute(
+                "DELETE FROM SurveyCorrection WHERE ProjectId = ?",
+                project.Id);
+
+            connection.Execute(
+                "DELETE FROM AddedWallShot WHERE ProjectId = ?",
+                project.Id);
+
+            connection.Execute(
+                "DELETE FROM CaveEditState WHERE ProjectId = ?",
+                project.Id);
+
             connection.Execute(
                 "DELETE FROM SurveyShot WHERE ProjectId = ?",
                 project.Id);
@@ -164,6 +183,20 @@ public class CaveSurveyDatabase
             {
                 if (!retainedIds.Contains(existing.Id))
                 {
+                    connection.Execute(
+                        @"DELETE FROM SurveyCorrection
+                                WHERE ProjectId = ?
+                                AND SurveyShotId = ?",
+                        projectId,
+                        existing.Id);
+
+                    connection.Execute(
+                        @"DELETE FROM AddedWallShot
+                                WHERE ProjectId = ?
+                                AND ParentSurveyShotId = ?",
+                        projectId,
+                        existing.Id);
+
                     connection.Delete(existing);
                 }
             }
@@ -231,6 +264,264 @@ public class CaveSurveyDatabase
             throw;
         }
     }
+    
+    // CAVE CORRECTION OPERATIONS
+
+    public async Task<bool> HasCaveDraftAsync(
+        int projectId)
+    {
+        await Init();
+
+        var state = await _database!
+            .Table<CaveEditState>()
+            .Where(s => s.ProjectId == projectId)
+            .FirstOrDefaultAsync();
+
+        return state?.HasDraft == true;
+    }
+
+    public async Task<CaveCorrections> GetCaveCorrectionsAsync(
+        int projectId,
+        bool isDraft)
+    {
+        await Init();
+
+        var corrections = await _database!
+            .Table<SurveyCorrection>()
+            .Where(c =>
+                c.ProjectId == projectId &&
+                c.IsDraft == isDraft)
+            .ToListAsync();
+
+        var addedWallShots = await _database!
+            .Table<AddedWallShot>()
+            .Where(s =>
+                s.ProjectId == projectId &&
+                s.IsDraft == isDraft)
+            .ToListAsync();
+
+        return new CaveCorrections
+        {
+            Corrections = corrections,
+            AddedWallShots = addedWallShots
+        };
+    }
+
+    public async Task<CaveCorrections> GetEditorCorrectionsAsync(
+        int projectId)
+    {
+        bool hasDraft = await HasCaveDraftAsync(projectId);
+
+        return await GetCaveCorrectionsAsync(
+            projectId,
+            hasDraft);
+    }
+    
+    public async Task SaveCaveCorrectionsAsync(
+    int projectId,
+    CaveCorrections changes,
+    bool isDraft)
+{
+    await Init();
+
+    await _database!.RunInTransactionAsync(connection =>
+    {
+        var project = connection.Find<CaveProject>(
+            projectId);
+
+        if (project == null)
+        {
+            throw new InvalidOperationException(
+                "Project was not found.");
+        }
+
+        var originalShots = connection
+            .Table<SurveyShot>()
+            .Where(s => s.ProjectId == projectId)
+            .ToList()
+            .ToDictionary(s => s.Id);
+
+        var correctedIds = new HashSet<int>();
+
+        foreach (var correction in changes.Corrections)
+        {
+            if (!originalShots.TryGetValue(
+                    correction.SurveyShotId,
+                    out var original))
+            {
+                throw new InvalidOperationException(
+                    "Original survey row was not found.");
+            }
+
+            if (!correctedIds.Add(correction.SurveyShotId))
+            {
+                throw new InvalidOperationException(
+                    "Duplicate survey correction.");
+            }
+
+            bool hasLrudCorrection =
+                correction.L.HasValue ||
+                correction.R.HasValue ||
+                correction.U.HasValue ||
+                correction.D.HasValue;
+
+            bool hasWallShotCorrection =
+                correction.Distance.HasValue ||
+                correction.Compass.HasValue ||
+                correction.Inclination.HasValue ||
+                correction.IsDeleted;
+
+            if (original.IsWallShot && hasLrudCorrection)
+            {
+                throw new InvalidOperationException(
+                    "Wall shots cannot have LRUD corrections.");
+            }
+
+            if (!original.IsWallShot && hasWallShotCorrection)
+            {
+                throw new InvalidOperationException(
+                    "Regular survey shots cannot be modified.");
+            }
+
+            ValidateCorrectionDistance(correction.L);
+            ValidateCorrectionDistance(correction.R);
+            ValidateCorrectionDistance(correction.U);
+            ValidateCorrectionDistance(correction.D);
+
+            ValidateCorrectionDistance(correction.Distance);
+
+            ValidateCorrectionAngle(
+                correction.Compass, 0, 360);
+
+            ValidateCorrectionAngle(
+                correction.Inclination, -90, 90);
+        }
+
+        var wallShotKeys = new HashSet<string>();
+
+        foreach (var wallShot in changes.AddedWallShots)
+        {
+            if (!originalShots.TryGetValue(
+                    wallShot.ParentSurveyShotId,
+                    out var parent) ||
+                parent.IsWallShot ||
+                string.IsNullOrWhiteSpace(parent.To))
+            {
+                throw new InvalidOperationException(
+                    "Invalid wall shot parent station.");
+            }
+
+            if (string.IsNullOrWhiteSpace(wallShot.WallShotKey) ||
+                !wallShotKeys.Add(wallShot.WallShotKey))
+            {
+                throw new InvalidOperationException(
+                    "Invalid or duplicate wall shot key.");
+            }
+
+            if (string.IsNullOrWhiteSpace(wallShot.Name) ||
+                !wallShot.Name.EndsWith(
+                    "ws",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Wall shot names must end with ws.");
+            }
+
+            ValidateCorrectionDistance(wallShot.Distance);
+
+            ValidateCorrectionAngle(
+                wallShot.Compass, 0, 360);
+
+            ValidateCorrectionAngle(
+                wallShot.Inclination, -90, 90);
+        }
+
+        // Replace the selected version.
+
+        connection.Execute(
+            @"DELETE FROM SurveyCorrection
+              WHERE ProjectId = ? AND IsDraft = ?",
+            projectId,
+            isDraft ? 1 : 0);
+
+        connection.Execute(
+            @"DELETE FROM AddedWallShot
+              WHERE ProjectId = ? AND IsDraft = ?",
+            projectId,
+            isDraft ? 1 : 0);
+
+        foreach (var correction in changes.Corrections)
+        {
+            connection.Insert(new SurveyCorrection
+            {
+                ProjectId = projectId,
+
+                SurveyShotId = correction.SurveyShotId,
+
+                IsDraft = isDraft,
+
+                L = correction.L,
+                R = correction.R,
+                U = correction.U,
+                D = correction.D,
+
+                Distance = correction.Distance,
+                Compass = correction.Compass,
+                Inclination = correction.Inclination,
+
+                IsDeleted = correction.IsDeleted
+            });
+        }
+
+        foreach (var wallShot in changes.AddedWallShots)
+        {
+            connection.Insert(new AddedWallShot
+            {
+                ProjectId = projectId,
+
+                ParentSurveyShotId =
+                    wallShot.ParentSurveyShotId,
+
+                WallShotKey = wallShot.WallShotKey,
+
+                IsDraft = isDraft,
+
+                Name = wallShot.Name,
+
+                Distance = wallShot.Distance,
+                Compass = wallShot.Compass,
+                Inclination = wallShot.Inclination,
+
+                Notes = wallShot.Notes
+            });
+        }
+
+        if (!isDraft)
+        {
+            // Applying changes clears the saved draft.
+
+            connection.Execute(
+                @"DELETE FROM SurveyCorrection
+                  WHERE ProjectId = ? AND IsDraft = 1",
+                projectId);
+
+            connection.Execute(
+                @"DELETE FROM AddedWallShot
+                  WHERE ProjectId = ? AND IsDraft = 1",
+                projectId);
+
+            project.UpdatedAt = DateTime.Now;
+
+            connection.Update(project);
+        }
+
+        connection.InsertOrReplace(new CaveEditState
+        {
+            ProjectId = projectId,
+            HasDraft = isDraft
+        });
+    });
+}
 
     // HELPER METHODS
 
@@ -257,5 +548,36 @@ public class CaveSurveyDatabase
 
             Notes = source.Notes
         };
+    }
+    
+    private static void ValidateCorrectionDistance(
+        double? value)
+    {
+        if (!value.HasValue)
+            return;
+
+        if (!double.IsFinite(value.Value) ||
+            value.Value < 0)
+        {
+            throw new InvalidOperationException(
+                "Distance must be a non-negative finite number.");
+        }
+    }
+
+    private static void ValidateCorrectionAngle(
+        double? value,
+        double minimum,
+        double maximum)
+    {
+        if (!value.HasValue)
+            return;
+
+        if (!double.IsFinite(value.Value) ||
+            value.Value < minimum ||
+            value.Value > maximum)
+        {
+            throw new InvalidOperationException(
+                $"Angle must be between {minimum} and {maximum}.");
+        }
     }
 }
