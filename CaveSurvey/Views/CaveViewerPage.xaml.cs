@@ -117,10 +117,49 @@ public partial class CaveViewerPage :
                 switch (request.Action)
                 {
                     case "editLrud":
+
                         _viewModel.EditLrudDistance(
                             request.StationName,
                             request.Direction,
                             request.Distance);
+
+                        break;
+
+                    case "editWallShot":
+
+                        _viewModel.EditWallShot(
+                            request.WallShotName,
+                            request.Distance,
+                            request.Compass,
+                            request.Inclination);
+
+                        break;
+
+                    case "addWallShot":
+
+                        _viewModel.AddWallShot(
+                            request.StationName,
+                            request.WallShotName,
+                            request.Distance,
+                            request.Compass,
+                            request.Inclination,
+                            request.Notes);
+
+                        break;
+
+                    case "deleteWallShot":
+
+                        bool confirmed = await DisplayAlertAsync(
+                            "Delete wall shot",
+                            $"Delete wall shot {request.WallShotName}?",
+                            "Delete",
+                            "Cancel");
+
+                        if (!confirmed)
+                            return;
+
+                        _viewModel.DeleteWallShot(
+                            request.WallShotName);
 
                         break;
 

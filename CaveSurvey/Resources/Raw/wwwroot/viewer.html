@@ -118,6 +118,14 @@
         Edit
     </button>
 
+    <button id="addWallShot" hidden>
+        Add wall shot
+    </button>
+
+    <button id="deleteWallShot" hidden>
+        Delete
+    </button>
+
     <div id="lrudEditor" hidden>
 
         <label for="lrudDistance">
@@ -136,6 +144,72 @@
         </button>
 
         <button id="cancelLrudEdit">
+            Cancel
+        </button>
+
+    </div>
+
+    <div id="wallShotEditor" hidden>
+
+        <div id="wallShotNameField" hidden>
+
+            <label for="wallShotName">
+                Name
+            </label>
+
+            <input id="wallShotName"
+                   type="text"
+                   placeholder="Station name + ws">
+
+        </div>
+
+        <label for="wallShotDistance">
+            Distance (cm)
+        </label>
+
+        <input id="wallShotDistance"
+               type="number"
+               min="0"
+               step="any">
+
+        <label for="wallShotCompass">
+            Compass (°)
+        </label>
+
+        <input id="wallShotCompass"
+               type="number"
+               min="0"
+               max="360"
+               step="any">
+
+        <label for="wallShotInclination">
+            Inclination (°)
+        </label>
+
+        <input id="wallShotInclination"
+               type="number"
+               min="-90"
+               max="90"
+               step="any">
+
+        <div id="wallShotNotesField" hidden>
+
+            <label for="wallShotNotes">
+                Notes
+            </label>
+
+            <textarea id="wallShotNotes"
+                      rows="3"></textarea>
+
+        </div>
+
+        <div id="wallShotEditorError"></div>
+
+        <button id="confirmWallShotEdit">
+            Confirm
+        </button>
+
+        <button id="cancelWallShotEdit">
             Cancel
         </button>
 

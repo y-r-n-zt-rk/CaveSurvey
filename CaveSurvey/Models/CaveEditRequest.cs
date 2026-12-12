@@ -8,5 +8,13 @@ public class CaveEditRequest
 
     public string Direction { get; set; } = "";
 
+    public string WallShotName { get; set; } = "";
+
     public double Distance { get; set; }
+
+    public double Compass { get; set; }
+
+    public double Inclination { get; set; }
+
+    public string Notes { get; set; } = "";
 }
