@@ -224,3 +224,45 @@ canvas {
     font-size: 12px;
     margin-bottom: 6px;
 }
+
+#wallShotEditor label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+#wallShotEditor input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    margin-bottom: 8px;
+}
+
+#wallShotEditor button {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#wallShotEditorError {
+    color: #ee6666;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+#addWallShot,
+#deleteWallShot {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#wallShotNotes {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    margin-bottom: 8px;
+    resize: vertical;
+}
+
+#selectionPanel {
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+}

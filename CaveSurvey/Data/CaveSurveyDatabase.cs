@@ -419,12 +419,12 @@ public class CaveSurveyDatabase
             }
 
             if (string.IsNullOrWhiteSpace(wallShot.Name) ||
-                !wallShot.Name.EndsWith(
+                !wallShot.Name.Contains(
                     "ws",
                     StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(
-                    "Wall shot names must end with ws.");
+                    "Wall shot names must contain 'ws'.");
             }
 
             ValidateCorrectionDistance(wallShot.Distance);

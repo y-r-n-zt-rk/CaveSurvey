@@ -40,7 +40,7 @@ public class SurveyShot
 
     [Ignore]
     public bool IsWallShot =>
-        To.EndsWith("ws", StringComparison.OrdinalIgnoreCase);
+        To.Contains("ws", StringComparison.OrdinalIgnoreCase);
 
     [Ignore]
     public bool IsEntrance =>

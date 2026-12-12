@@ -131,6 +131,47 @@ const confirmLrudEdit =
 const cancelLrudEdit =
     document.getElementById("cancelLrudEdit");
 
+const wallShotEditor =
+    document.getElementById("wallShotEditor");
+
+const wallShotDistance =
+    document.getElementById("wallShotDistance");
+
+const wallShotCompass =
+    document.getElementById("wallShotCompass");
+
+const wallShotInclination =
+    document.getElementById("wallShotInclination");
+
+const wallShotEditorError =
+    document.getElementById("wallShotEditorError");
+
+const confirmWallShotEdit =
+    document.getElementById("confirmWallShotEdit");
+
+const cancelWallShotEdit =
+    document.getElementById("cancelWallShotEdit");
+
+const addWallShot =
+    document.getElementById("addWallShot");
+
+const deleteWallShot =
+    document.getElementById("deleteWallShot");
+
+const wallShotNameField =
+    document.getElementById("wallShotNameField");
+
+const wallShotName =
+    document.getElementById("wallShotName");
+
+const wallShotNotesField =
+    document.getElementById("wallShotNotesField");
+
+const wallShotNotes =
+    document.getElementById("wallShotNotes");
+
+let wallShotEditorMode = "edit";
+
 // Lighting
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
 scene.add(ambientLight);
@@ -504,11 +545,23 @@ function clearSelection() {
 
     lrudEditor.hidden = true;
 
-    lrudEditorError.textContent = "";
+    wallShotEditor.hidden = true;
+
+    wallShotEditorError.textContent = "";
 
     selectionDetails.hidden = false;
 
     document.getElementById("clearSelection").hidden = false;
+
+    addWallShot.hidden = true;
+
+    deleteWallShot.hidden = true;
+
+    wallShotNameField.hidden = true;
+
+    wallShotNotesField.hidden = true;
+
+    wallShotEditorMode = "edit";
 }
 
 function highlightObject(object) {
@@ -636,6 +689,8 @@ function selectObject(selection) {
             lrudSelection.hidden =
                 viewerMode !== "CaveEditor";
 
+            addWallShot.hidden = !permissions.canEditCave;
+
             break;
         }
 
@@ -671,9 +726,23 @@ function selectObject(selection) {
 
             selectionDetails.textContent =
                 "From: " +
-                (incomingLeg?.from ?? "—") + "\n\n" +
+                (incomingLeg?.from ?? "—") + "\n" +
+
+                "Distance: " +
+                formatNumber(incomingLeg.distance) + " cm\n" +
+
+                "Compass: " +
+                formatNumber(incomingLeg.compass) + "°\n" +
+
+                "Inclination: " +
+                formatNumber(incomingLeg.inclination) + "°\n\n" +
 
                 "Notes: " + (data.notes || "—");
+
+            editSelection.hidden =
+                !permissions.canEditCave;
+
+            deleteWallShot.hidden = !permissions.canEditCave;
 
             break;
         }
@@ -771,6 +840,322 @@ function submitLrudEdit() {
     } catch (error) {
 
         lrudEditorError.textContent = error.message;
+    }
+}
+
+function suggestWallShotName(stationName) {
+
+    const usedNames = new Set(
+        currentData.stations.map(
+            station => station.name.toLowerCase()
+        )
+    );
+
+    let name = stationName + "ws";
+
+    let index = 2;
+
+    while (usedNames.has(name.toLowerCase())) {
+
+        name = stationName + "ws" + index;
+
+        index++;
+    }
+
+    return name;
+}
+
+function openWallShotEditor() {
+
+    if (!permissions.canEditCave ||
+        selectedObject?.type !== "wallShot") {
+        return;
+    }
+
+    const leg = currentData.legs.find(
+        leg =>
+            leg.isWallShot &&
+            leg.to === selectedObject.data.name
+    );
+
+    if (!leg)
+        return;
+
+    wallShotEditorMode = "edit";
+
+    wallShotNameField.hidden = true;
+
+    wallShotNotesField.hidden = true;
+
+    wallShotDistance.value = leg.distance;
+
+    wallShotCompass.value = leg.compass;
+
+    wallShotInclination.value = leg.inclination;
+
+    wallShotEditorError.textContent = "";
+
+    selectionDetails.hidden = true;
+
+    editSelection.hidden = true;
+
+    deleteWallShot.hidden = true;
+
+    addWallShot.hidden = true;
+
+    wallShotEditor.hidden = false;
+
+    document.getElementById("clearSelection").hidden = true;
+
+    wallShotDistance.focus();
+}
+
+function openAddWallShotEditor() {
+
+    if (!permissions.canEditCave ||
+        selectedObject?.type !== "station") {
+        return;
+    }
+
+    wallShotEditorMode = "add";
+
+    const stationName = selectedObject.data.name;
+
+    selectionTitle.textContent =
+        "Add wall shot — " + stationName;
+
+    wallShotNameField.hidden = false;
+
+    wallShotNotesField.hidden = false;
+
+    wallShotName.value =
+        suggestWallShotName(stationName);
+
+    wallShotDistance.value = "";
+
+    wallShotCompass.value = "";
+
+    wallShotInclination.value = "";
+
+    wallShotNotes.value = "";
+
+    wallShotEditorError.textContent = "";
+
+    selectionDetails.hidden = true;
+
+    lrudSelection.hidden = true;
+
+    editSelection.hidden = true;
+
+    deleteWallShot.hidden = true;
+
+    addWallShot.hidden = true;
+
+    wallShotEditor.hidden = false;
+
+    document.getElementById("clearSelection").hidden = true;
+
+    wallShotDistance.focus();
+}
+
+function closeWallShotEditor() {
+
+    wallShotEditor.hidden = true;
+
+    wallShotEditorError.textContent = "";
+
+    wallShotNameField.hidden = true;
+
+    wallShotNotesField.hidden = true;
+
+    wallShotEditorMode = "edit";
+
+    if (selectedObject) {
+
+        selectObject(selectedObject);
+
+    } else {
+
+        clearSelection();
+    }
+}
+
+function submitWallShotEdit() {
+
+    if (!permissions.canEditCave ||
+        !selectedObject) {
+        return;
+    }
+
+    const isAdding =
+        wallShotEditorMode === "add";
+
+    if (isAdding &&
+        selectedObject.type !== "station") {
+        return;
+    }
+
+    if (!isAdding &&
+        selectedObject.type !== "wallShot") {
+        return;
+    }
+
+    const distanceText =
+        wallShotDistance.value.trim();
+
+    const compassText =
+        wallShotCompass.value.trim();
+
+    const inclinationText =
+        wallShotInclination.value.trim();
+
+    const distance = Number(distanceText);
+
+    const compass = Number(compassText);
+
+    const inclination = Number(inclinationText);
+
+    if (distanceText === "" ||
+        !Number.isFinite(distance) ||
+        distance < 0) {
+
+        wallShotEditorError.textContent =
+            "Enter a valid non-negative distance.";
+
+        return;
+    }
+
+    if (compassText === "" ||
+        !Number.isFinite(compass) ||
+        compass < 0 ||
+        compass > 360) {
+
+        wallShotEditorError.textContent =
+            "Compass must be between 0 and 360 degrees.";
+
+        return;
+    }
+
+    if (inclinationText === "" ||
+        !Number.isFinite(inclination) ||
+        inclination < -90 ||
+        inclination > 90) {
+
+        wallShotEditorError.textContent =
+            "Inclination must be between -90 and 90 degrees.";
+
+        return;
+    }
+
+    let request;
+
+    if (isAdding) {
+
+        const name = wallShotName.value.trim();
+
+        if (name === "") {
+
+            wallShotEditorError.textContent =
+                "Enter a wall shot name.";
+
+            return;
+        }
+
+        if (!name.toLowerCase().includes("ws")) {
+
+            wallShotEditorError.textContent =
+                "Wall shot names must contain 'ws'.";
+
+            return;
+        }
+
+        const nameExists = currentData.stations.some(
+            station =>
+                station.name.toLowerCase() ===
+                name.toLowerCase()
+        );
+
+        if (nameExists) {
+
+            wallShotEditorError.textContent =
+                "This station or wall shot name already exists.";
+
+            return;
+        }
+
+        request = {
+
+            action: "addWallShot",
+
+            stationName: selectedObject.data.name,
+
+            wallShotName: name,
+
+            distance: distance,
+
+            compass: compass,
+
+            inclination: inclination,
+
+            notes: wallShotNotes.value.trim()
+        };
+
+    } else {
+
+        request = {
+
+            action: "editWallShot",
+
+            wallShotName: selectedObject.data.name,
+
+            distance: distance,
+
+            compass: compass,
+
+            inclination: inclination
+        };
+    }
+
+    try {
+
+        window.HybridWebView.SendRawMessage(
+            JSON.stringify(request)
+        );
+
+        document.activeElement?.blur();
+
+        closeWallShotEditor();
+
+    } catch (error) {
+
+        wallShotEditorError.textContent =
+            error.message;
+    }
+}
+
+function requestDeleteWallShot() {
+
+    if (!permissions.canEditCave ||
+        selectedObject?.type !== "wallShot") {
+        return;
+    }
+
+    const request = {
+
+        action: "deleteWallShot",
+
+        wallShotName: selectedObject.data.name
+    };
+
+    try {
+
+        window.HybridWebView.SendRawMessage(
+            JSON.stringify(request)
+        );
+
+    } catch (error) {
+
+        alert(error.message);
     }
 }
 
@@ -922,10 +1307,19 @@ for (const button of
     });
 }
 
-editSelection.addEventListener(
-    "click",
-    openLrudEditor
-);
+editSelection.addEventListener("click", () => {
+
+    switch (selectedObject?.type) {
+
+        case "lrud":
+            openLrudEditor();
+            break;
+
+        case "wallShot":
+            openWallShotEditor();
+            break;
+    }
+});
 
 confirmLrudEdit.addEventListener(
     "click",
@@ -952,6 +1346,54 @@ lrudDistance.addEventListener("keydown", event => {
         closeLrudEditor();
     }
 });
+
+confirmWallShotEdit.addEventListener(
+    "click",
+    submitWallShotEdit
+);
+
+cancelWallShotEdit.addEventListener(
+    "click",
+    closeWallShotEditor
+);
+
+addWallShot.addEventListener(
+    "click",
+    openAddWallShotEditor
+);
+
+deleteWallShot.addEventListener(
+    "click",
+    requestDeleteWallShot
+);
+
+const wallShotInputs = [
+    wallShotName,
+    wallShotDistance,
+    wallShotCompass,
+    wallShotInclination
+];
+
+for (const input of wallShotInputs) {
+
+    input.addEventListener("keydown", event => {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            submitWallShotEdit();
+
+        } else if (event.key === "Escape") {
+
+            event.preventDefault();
+
+            input.blur();
+
+            closeWallShotEditor();
+        }
+    });
+}
 
 // Visibility controls
 function bindVisibility(id, group) {

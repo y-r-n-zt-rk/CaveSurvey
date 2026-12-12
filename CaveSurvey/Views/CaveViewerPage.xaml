@@ -26,6 +26,11 @@
 
                 <Label
                     Text="{Binding ProjectName}"/>
+                
+                <Label
+                    Text="{Binding EditorStatus}"
+                    IsVisible="{Binding CanEditCave}"
+                    FontSize="12"/>
 
             </VerticalStackLayout>
 
@@ -47,13 +52,18 @@
             HorizontalOptions="Fill"
             VerticalOptions="Fill"/>
 
-        <ActivityIndicator
+        <Grid
             Grid.Row="1"
-            HorizontalOptions="Center"
-            VerticalOptions="Center"
-            IsRunning="{Binding IsBusy}"
             IsVisible="{Binding IsBusy}"
-            InputTransparent="True"/>
+            BackgroundColor="#40000000"
+            InputTransparent="False">
+
+            <ActivityIndicator
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                IsRunning="{Binding IsBusy}"/>
+
+        </Grid>
 
         <!-- Footer -->
 

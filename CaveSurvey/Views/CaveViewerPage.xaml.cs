@@ -73,6 +73,20 @@ public partial class CaveViewerPage :
 
         base.OnDisappearing();
     }
+    
+    protected override bool OnBackButtonPressed()
+    {
+        if (_isLoading ||
+            _viewModel.IsBusy ||
+            _viewModel.IsLeaving)
+        {
+            return true;
+        }
+
+        _ = _viewModel.RequestBackAsync();
+
+        return true;
+    }
 
     private void OnRawMessageReceived(
         object? sender,
@@ -94,12 +108,16 @@ public partial class CaveViewerPage :
             if (!_isAppearing ||
                 !_geometryLoaded ||
                 _isLoading ||
+                _viewModel.IsBusy ||
+                _viewModel.IsLeaving ||
                 !_viewModel.CanEditCave)
             {
                 return;
             }
 
             _isLoading = true;
+
+            _viewModel.IsBusy = true;
 
             try
             {
@@ -117,10 +135,49 @@ public partial class CaveViewerPage :
                 switch (request.Action)
                 {
                     case "editLrud":
+
                         _viewModel.EditLrudDistance(
                             request.StationName,
                             request.Direction,
                             request.Distance);
+
+                        break;
+
+                    case "editWallShot":
+
+                        _viewModel.EditWallShot(
+                            request.WallShotName,
+                            request.Distance,
+                            request.Compass,
+                            request.Inclination);
+
+                        break;
+
+                    case "addWallShot":
+
+                        _viewModel.AddWallShot(
+                            request.StationName,
+                            request.WallShotName,
+                            request.Distance,
+                            request.Compass,
+                            request.Inclination,
+                            request.Notes);
+
+                        break;
+
+                    case "deleteWallShot":
+
+                        bool confirmed = await DisplayAlertAsync(
+                            "Delete wall shot",
+                            $"Delete wall shot {request.WallShotName}?",
+                            "Delete",
+                            "Cancel");
+
+                        if (!confirmed)
+                            return;
+
+                        _viewModel.DeleteWallShot(
+                            request.WallShotName);
 
                         break;
 
@@ -148,6 +205,8 @@ public partial class CaveViewerPage :
             }
             finally
             {
+                _viewModel.IsBusy = false;
+
                 _isLoading = false;
             }
         });
