@@ -248,6 +248,9 @@ const wallShotGroup = new THREE.Group();
 const lrudGroup = new THREE.Group();
 const wallGroup = new THREE.Group();
 const wireframeGroup = new THREE.Group();
+const anchorGroup = new THREE.Group();
+
+anchorGroup.visible = false;
 
 scene.add(stationGroup);
 scene.add(centerlineGroup);
@@ -255,8 +258,18 @@ scene.add(wallShotGroup);
 scene.add(lrudGroup);
 scene.add(wallGroup);
 scene.add(wireframeGroup);
+scene.add(anchorGroup);
 
 wireframeGroup.visible = false;
+
+//anchor material
+const anchorMaterial = new THREE.MeshBasicMaterial({
+    color: 0xff4488
+});
+
+const anchorVectorMaterial = new THREE.LineBasicMaterial({
+    color: 0xff4488
+});
 
 // Wall material
 const wallMaterial = new THREE.MeshStandardMaterial({
@@ -397,6 +410,48 @@ function drawLrudVector(vector) {
     lrudGroup.add(endpoint);
 }
 
+//draw anchors
+function drawAnchor(anchor, parent) {
+
+    const start = position(parent);
+
+    const end = position(anchor);
+
+    // Anchor vector.
+
+    const geometry =
+        new THREE.BufferGeometry()
+            .setFromPoints([start, end]);
+
+    const line = new THREE.Line(
+        geometry,
+        anchorVectorMaterial
+    );
+
+    line.userData = {
+        type: "anchor",
+        data: anchor
+    };
+
+    anchorGroup.add(line);
+
+    // Anchor endpoint.
+
+    const marker = new THREE.Mesh(
+        stationGeometry,
+        anchorMaterial
+    );
+
+    marker.position.copy(end);
+
+    marker.userData = {
+        type: "anchor",
+        data: anchor
+    };
+
+    anchorGroup.add(marker);
+}
+
 // Draw the entire cave.
 function drawCave(data, preserveView = false) {
 
@@ -419,6 +474,7 @@ function drawCave(data, preserveView = false) {
     clearGroup(centerlineGroup);
     clearGroup(wallShotGroup);
     clearGroup(lrudGroup);
+    clearGroup(anchorGroup);
 
     const stations = new Map();
 
@@ -481,12 +537,31 @@ function drawCave(data, preserveView = false) {
         drawLrudVector(vector);
     }
 
+    // Anchor points
+
+    for (const anchor of data.anchors ?? []) {
+
+        const parent = stations.get(
+            anchor.stationName
+        );
+
+        if (!parent) {
+            continue;
+        }
+
+        drawAnchor(anchor, parent);
+    }
+
     // Cave walls
     drawWalls(data.wallMesh);
 
     if (!preserveView) {
 
-        fitCamera(data.stations, data.lrudVectors);
+        fitCamera(
+            data.stations,
+            data.lrudVectors,
+            data.anchors ?? []
+        );
     }
 
     const wallShots = data.stations.filter((s) => s.isWallShot).length;
@@ -514,6 +589,15 @@ function drawCave(data, preserveView = false) {
         "Wall triangles: " +
         triangleCount;
 
+    if (
+        viewerMode === "SrtEditor" ||
+        viewerMode === "MapProjection"
+    ) {
+        status.textContent +=
+            "\nAnchor points: " +
+            (data.anchors?.length ?? 0);
+    }
+
     if (previousSelection) {
 
         if (previousSelection.type === "lrud") {
@@ -528,6 +612,20 @@ function drawCave(data, preserveView = false) {
                 selectObject({
                     type: "lrud",
                     data: vector
+                });
+            }
+
+        } else if (previousSelection.type === "anchor") {
+
+            const anchor = (data.anchors ?? []).find(a =>
+                a.name === previousSelection.name
+            );
+
+            if (anchor) {
+
+                selectObject({
+                    type: "anchor",
+                    data: anchor
                 });
             }
 
@@ -549,7 +647,11 @@ function drawCave(data, preserveView = false) {
 }
 
 // Fit the cave in the camera.
-function fitCamera(stations, lrudVectors) {
+function fitCamera(
+    stations,
+    lrudVectors,
+    anchors = []
+) {
     if (stations.length === 0) {
         return;
     }
@@ -558,6 +660,11 @@ function fitCamera(stations, lrudVectors) {
 
     for (const vector of lrudVectors) {
         points.push(new THREE.Vector3(vector.endX, vector.endY, vector.endZ));
+    }
+
+    for (const anchor of anchors) {
+
+        points.push(position(anchor));
     }
 
     const bounds = new THREE.Box3().setFromPoints(points);
@@ -645,7 +752,8 @@ function highlightSelection(selection) {
         stationGroup,
         centerlineGroup,
         wallShotGroup,
-        lrudGroup
+        lrudGroup,
+        anchorGroup
     ];
 
     for (const group of groups) {
@@ -707,10 +815,26 @@ function getStationConnections(stationName) {
 
 function selectObject(selection) {
 
-    if (
-        viewerMode !== "CaveEditor" &&
-        selection.type !== "station"
-    ) {
+    const canSelect =
+        selection.type === "station" ||
+
+        (
+            viewerMode === "CaveEditor" &&
+            (
+                selection.type === "lrud" ||
+                selection.type === "wallShot"
+            )
+        ) ||
+
+        (
+            (
+                viewerMode === "SrtEditor" ||
+                viewerMode === "MapProjection"
+            ) &&
+            selection.type === "anchor"
+        );
+
+    if (!canSelect) {
         return;
     }
 
@@ -810,6 +934,29 @@ function selectObject(selection) {
                 !permissions.canEditCave;
 
             deleteWallShot.hidden = !permissions.canEditCave;
+
+            break;
+        }
+
+        case "anchor": {
+
+            selectionTitle.textContent =
+                "Anchor point " + data.name;
+
+            selectionDetails.textContent =
+                "From: " +
+                data.stationName + "\n" +
+
+                "Distance: " +
+                formatNumber(data.distance) + " cm\n" +
+
+                "Compass: " +
+                formatNumber(data.compass) + "°\n" +
+
+                "Inclination: " +
+                formatNumber(data.inclination) + "°\n\n" +
+
+                "Notes: " + (data.notes || "—");
 
             break;
         }
@@ -1291,6 +1438,16 @@ function pickObject(clientX, clientY) {
         }
     }
 
+    if (
+        (
+            viewerMode === "SrtEditor" ||
+            viewerMode === "MapProjection"
+        ) &&
+        anchorGroup.visible
+    ) {
+        candidates.push(...anchorGroup.children);
+    }
+
     const intersections =
         raycaster.intersectObjects(candidates, false);
 
@@ -1497,6 +1654,7 @@ bindVisibility("showStations", stationGroup);
 bindVisibility("showCenterline", centerlineGroup);
 bindVisibility("showWallShots", wallShotGroup);
 bindVisibility("showLrud", lrudGroup);
+bindVisibility("showAnchors", anchorGroup);
 
 // Wall opacity
 const opacitySlider = document.getElementById("wallOpacity");
@@ -1534,6 +1692,10 @@ function configureViewer(mode, editPermissions) {
     const isCaveEditor = viewerMode === "CaveEditor";
     const isOverview = viewerMode === "Overview";
     const isProjection = viewerMode === "MapProjection";
+    const isSrtEditor = viewerMode === "SrtEditor";
+
+    const allowAnchors =
+        isSrtEditor || isProjection;
 
     const allowWallShots =
         isCaveEditor || isOverview || isProjection;
@@ -1545,12 +1707,13 @@ function configureViewer(mode, editPermissions) {
     setVisibility("showWireframe", false);
     setVisibility("showStations", true);
     setVisibility("showCenterline", true);
-
     setVisibility("showWallShots", allowWallShots);
     setVisibility("showLrud", isCaveEditor);
+    setVisibility("showAnchors", allowAnchors);
 
     setControlAvailable("showWallShots", allowWallShots);
     setControlAvailable("showLrud", isCaveEditor);
+    setControlAvailable("showAnchors", allowAnchors);
 
     setWallOpacity(30);
 
@@ -2276,6 +2439,8 @@ function enterProjectionCapture() {
 
         lrud: lrudGroup.visible,
 
+        anchors: anchorGroup.visible,
+
         opacity: Number(
             document.getElementById(
                 "wallOpacity"
@@ -2312,7 +2477,7 @@ function enterProjectionCapture() {
         input.disabled = true;
     });
 
-    // Display only the cave walls.
+    // Display cave walls and anchor endpoints.
 
     wallGroup.visible = true;
 
@@ -2325,6 +2490,24 @@ function enterProjectionCapture() {
     wallShotGroup.visible = false;
 
     lrudGroup.visible = false;
+
+    anchorGroup.visible = true;
+
+    for (const object of anchorGroup.children) {
+
+        object.visible = !object.isLine;
+    }
+
+    anchorMaterial.depthTest = false;
+
+    anchorMaterial.depthWrite = false;
+
+    for (const object of anchorGroup.children) {
+
+        if (object.isMesh) {
+            object.renderOrder = 10;
+        }
+    }
 
     setWallOpacity(100);
 
@@ -2416,10 +2599,24 @@ function exitProjectionCapture() {
         lrudGroup.visible =
             projectionVisibility.lrud;
 
+        anchorGroup.visible =
+            projectionVisibility.anchors;
+
         setWallOpacity(
             projectionVisibility.opacity
         );
     }
+
+    for (const object of anchorGroup.children) {
+
+        object.visible = true;
+
+        object.renderOrder = 0;
+    }
+
+    anchorMaterial.depthTest = true;
+
+    anchorMaterial.depthWrite = true;
 
     projectionVisibility = null;
 }

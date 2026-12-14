@@ -20,6 +20,10 @@ public partial class CaveViewerViewModel : ObservableObject
 
     private CaveCorrections? _sessionCorrections;
     
+    private List<SurveyShot>? _srtBaseShots;
+
+    private SrtChanges? _srtSessionChanges;
+    
     private ProjectionSession? _projectionSession;
     
     private string? _initialSessionSnapshot;
@@ -71,6 +75,10 @@ public partial class CaveViewerViewModel : ObservableObject
         _originalShots = null;
 
         _sessionCorrections = null;
+        
+        _srtBaseShots = null;
+
+        _srtSessionChanges = null;
         
         _projectionSession = null;
 
@@ -141,6 +149,20 @@ public partial class CaveViewerViewModel : ObservableObject
                     _originalShots,
                     _sessionCorrections);
             }
+            else if (CanEditAnchors)
+            {
+                _srtBaseShots ??=
+                    await _effectiveSurveyService
+                        .GetSrtBaseShotsAsync(project.Id);
+
+                _srtSessionChanges ??=
+                    await _database.GetSrtEditorChangesAsync(
+                        project.Id);
+
+                shots = SrtCorrectionService.ApplyChanges(
+                    _srtBaseShots,
+                    _srtSessionChanges);
+            }
             else if (CanEditProjection)
             {
                 if (_projectionSession == null)
@@ -185,6 +207,13 @@ public partial class CaveViewerViewModel : ObservableObject
                     CaveGeometry.GenerateWallMesh(
                         shots,
                         lrudVectors);
+                
+                var anchors =
+                    CanEditAnchors || CanEditProjection
+                        ? CaveGeometry.CalculateAnchorPoints(
+                            shots,
+                            stations)
+                        : new List<AnchorPoint>();
 
                 var data = new
                 {
@@ -243,7 +272,9 @@ public partial class CaveViewerViewModel : ObservableObject
 
                     lrudVectors,
 
-                    wallMesh
+                    wallMesh,
+                    
+                    anchors
                 };
 
                 return JsonSerializer.Serialize(
