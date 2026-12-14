@@ -21,8 +21,7 @@ public class ProjectionSession
     }
 
     private IEnumerable<SurveyShot> SurveyLegs =>
-        _approvedShots.Where(s =>
-            !s.IsEntrance && !s.IsWallShot);
+        _approvedShots.Where(s => s.IsSurveyLeg);
 
     // Global compass override.
 
@@ -127,7 +126,7 @@ public class ProjectionSession
         {
             var shot = CopyShot(original);
 
-            if (!shot.IsEntrance && !shot.IsWallShot)
+            if (shot.IsSurveyLeg)
             {
                 if (_compassOverrides.TryGetValue(
                         shot.To,

@@ -190,7 +190,7 @@ public static class CaveObjService
 
             foreach (var shot in shots)
             {
-                if (shot.IsEntrance || shot.IsWallShot)
+                if (!shot.IsSurveyLeg)
                     continue;
 
                 if (!stations.TryGetValue(

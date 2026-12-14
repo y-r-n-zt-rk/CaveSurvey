@@ -12,6 +12,9 @@ public static class CaveGeometry
 
         foreach (var shot in shots)
         {
+            if (shot.IsAnchorPoint)
+                continue;
+            
             if (shot.IsEntrance)
             {
                 stations[shot.To] = CreateStation(
@@ -55,6 +58,60 @@ public static class CaveGeometry
 
         return stations;
     }
+    
+    public static List<AnchorPoint> CalculateAnchorPoints(
+        List<SurveyShot> shots,
+        Dictionary<string, Station> stations)
+    {
+        var anchors = new List<AnchorPoint>();
+
+        foreach (var shot in shots.Where(s => s.IsAnchorPoint))
+        {
+            if (!stations.TryGetValue(
+                    shot.From, out var parent) ||
+                parent.IsWallShot)
+            {
+                throw new InvalidOperationException(
+                    $"Parent station for {shot.To} was not found.");
+            }
+
+            if (shot.Distance == null ||
+                shot.Compass == null ||
+                shot.Inclination == null)
+            {
+                throw new InvalidOperationException(
+                    $"Incomplete anchor point: {shot.To}");
+            }
+
+            var vector = CreateVector(
+                parent,
+                "AP",
+                shot.Distance.Value / 100.0,
+                shot.Compass.Value,
+                shot.Inclination.Value);
+
+            anchors.Add(new AnchorPoint
+            {
+                Name = shot.To,
+
+                StationName = shot.From,
+
+                X = vector.EndX,
+                Y = vector.EndY,
+                Z = vector.EndZ,
+
+                Distance = shot.Distance.Value,
+
+                Compass = shot.Compass.Value,
+
+                Inclination = shot.Inclination.Value,
+
+                Notes = shot.Notes
+            });
+        }
+
+        return anchors;
+    }
 
     public static List<LrudVector> CalculateLrudVectors(
         List<SurveyShot> shots,
@@ -69,12 +126,11 @@ public static class CaveGeometry
 
             var incoming = shots.FirstOrDefault(s =>
                 s.To == station.Name &&
-                !s.IsEntrance &&
-                !s.IsWallShot);
+                s.IsSurveyLeg);
 
             var outgoing = shots.FirstOrDefault(s =>
                 s.From == station.Name &&
-                !s.IsWallShot);
+                s.IsSurveyLeg);
 
             double bearing = CalculateBisector(
                 incoming?.Compass,
@@ -155,7 +211,7 @@ public static class CaveGeometry
         // Connect cross-sections along survey legs.
         foreach (var shot in shots)
         {
-            if (shot.IsEntrance || shot.IsWallShot)
+            if (!shot.IsSurveyLeg)
                 continue;
 
             if (!ringIndices.TryGetValue(

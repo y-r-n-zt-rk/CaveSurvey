@@ -43,7 +43,20 @@ public class SurveyShot
         To.Contains("ws", StringComparison.OrdinalIgnoreCase);
 
     [Ignore]
+    public bool IsAnchorPoint =>
+        To.Contains("ap", StringComparison.OrdinalIgnoreCase);
+
+    [Ignore]
+    public bool IsRegularStation =>
+        !IsWallShot && !IsAnchorPoint;
+
+    [Ignore]
     public bool IsEntrance =>
+        IsRegularStation &&
         string.IsNullOrWhiteSpace(From) &&
         !string.IsNullOrWhiteSpace(To);
+
+    [Ignore]
+    public bool IsSurveyLeg =>
+        IsRegularStation && !IsEntrance;
 }

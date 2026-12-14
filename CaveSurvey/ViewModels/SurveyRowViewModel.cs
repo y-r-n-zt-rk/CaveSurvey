@@ -77,7 +77,7 @@ public partial class SurveyRowViewModel : ObservableObject
         int projectId,
         int rowOrder)
     {
-        return new SurveyShot
+        var shot = new SurveyShot
         {
             Id = Id,
 
@@ -106,6 +106,26 @@ public partial class SurveyRowViewModel : ObservableObject
 
             Notes = Notes
         };
+        
+        if (shot.IsAnchorPoint && shot.IsWallShot)
+        {
+            throw new FormatException(
+                $"Row {RowNumber}: A shot cannot be both " +
+                "an anchor point and a wall shot.");
+        }
+
+        if (shot.IsAnchorPoint &&
+            (shot.L.HasValue ||
+             shot.R.HasValue ||
+             shot.U.HasValue ||
+             shot.D.HasValue))
+        {
+            throw new FormatException(
+                $"Row {RowNumber}: Anchor points must not " +
+                "contain LRUD measurements.");
+        }
+
+        return shot;
     }
 
     private static string FormatNumber(double? value)

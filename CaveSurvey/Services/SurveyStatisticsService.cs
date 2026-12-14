@@ -1,4 +1,3 @@
-
 using CaveSurvey.Models;
 
 namespace CaveSurvey.Services;
@@ -15,6 +14,9 @@ public static class SurveyStatisticsService
 
         var stations = new HashSet<string>();
 
+        var usedNames = new HashSet<string>(
+            StringComparer.OrdinalIgnoreCase);
+
         var elevations = new Dictionary<string, double>();
 
         bool validGeometry = true;
@@ -25,22 +27,41 @@ public static class SurveyStatisticsService
 
         foreach (var shot in shots)
         {
-            // Count unique survey stations.
+            // Validate endpoint names.
 
-            if (!string.IsNullOrWhiteSpace(shot.From))
+            if (string.IsNullOrWhiteSpace(shot.To) ||
+                !usedNames.Add(shot.To))
             {
-                stations.Add(shot.From);
+                validGeometry = false;
             }
 
-            if (!shot.IsWallShot &&
-                !string.IsNullOrWhiteSpace(shot.To))
+            // A shot cannot be both an anchor and a wall shot.
+
+            if (shot.IsAnchorPoint && shot.IsWallShot)
             {
-                stations.Add(shot.To);
+                validGeometry = false;
+
+                continue;
+            }
+
+            // Count regular survey stations.
+
+            if (shot.IsRegularStation)
+            {
+                if (!string.IsNullOrWhiteSpace(shot.From))
+                {
+                    stations.Add(shot.From);
+                }
+
+                if (!string.IsNullOrWhiteSpace(shot.To))
+                {
+                    stations.Add(shot.To);
+                }
             }
 
             // Entrance station.
 
-            if (shot.IsEntrance && !shot.IsWallShot)
+            if (shot.IsEntrance)
             {
                 entranceCount++;
 
@@ -58,10 +79,23 @@ public static class SurveyStatisticsService
                 continue;
             }
 
-            // Wall shots do not contribute to length
-            // or depth, but need a valid origin.
+            // Anchors must not contain LRUD measurements.
 
-            if (shot.IsWallShot)
+            if (shot.IsAnchorPoint &&
+                (shot.L.HasValue ||
+                 shot.R.HasValue ||
+                 shot.U.HasValue ||
+                 shot.D.HasValue))
+            {
+                validGeometry = false;
+
+                continue;
+            }
+
+            // Wall shots and anchors require a regular
+            // parent station but do not affect length or depth.
+
+            if (shot.IsWallShot || shot.IsAnchorPoint)
             {
                 if (!elevations.ContainsKey(shot.From))
                 {
@@ -71,7 +105,7 @@ public static class SurveyStatisticsService
                 continue;
             }
 
-            // Calculate survey length in meters.
+            // Calculate survey length in metres.
 
             double distance = shot.Distance!.Value / 100.0;
 

@@ -364,6 +364,12 @@ public class CaveSurveyDatabase
                 throw new InvalidOperationException(
                     "Duplicate survey correction.");
             }
+            
+            if (original.IsAnchorPoint)
+            {
+                throw new InvalidOperationException(
+                    "Anchor points cannot have cave corrections.");
+            }
 
             bool hasLrudCorrection =
                 correction.L.HasValue ||
@@ -410,7 +416,7 @@ public class CaveSurveyDatabase
             if (!originalShots.TryGetValue(
                     wallShot.ParentSurveyShotId,
                     out var parent) ||
-                parent.IsWallShot ||
+                !parent.IsRegularStation ||
                 string.IsNullOrWhiteSpace(parent.To))
             {
                 throw new InvalidOperationException(
@@ -431,6 +437,14 @@ public class CaveSurveyDatabase
             {
                 throw new InvalidOperationException(
                     "Wall shot names must contain 'ws'.");
+            }
+            
+            if (wallShot.Name.Contains(
+                    "ap",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Wall shot names must not contain 'ap'.");
             }
 
             ValidateCorrectionDistance(wallShot.Distance);

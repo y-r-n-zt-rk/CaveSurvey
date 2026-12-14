@@ -109,6 +109,24 @@ public static class SurveyCsvService
 
                 Notes = fields[9]
             };
+            
+            if (shot.IsAnchorPoint && shot.IsWallShot)
+            {
+                throw new FormatException(
+                    $"Line {lineNumber}: A shot cannot be both " +
+                    "an anchor point and a wall shot.");
+            }
+
+            if (shot.IsAnchorPoint &&
+                (shot.L.HasValue ||
+                 shot.R.HasValue ||
+                 shot.U.HasValue ||
+                 shot.D.HasValue))
+            {
+                throw new FormatException(
+                    $"Line {lineNumber}: Anchor points must not " +
+                    "contain LRUD measurements.");
+            }
 
             shots.Add(shot);
         }

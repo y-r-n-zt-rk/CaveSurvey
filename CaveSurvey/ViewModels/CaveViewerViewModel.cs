@@ -220,7 +220,7 @@ public partial class CaveViewerViewModel : ObservableObject
                     stations = stations.Values,
 
                     legs = shots
-                        .Where(s => !s.IsEntrance)
+                        .Where(s => !s.IsEntrance && !s.IsAnchorPoint)
                         .Select(s => new
                         {
                             from = s.From,
@@ -483,7 +483,7 @@ public partial class CaveViewerViewModel : ObservableObject
         }
 
         var original = _originalShots.FirstOrDefault(s =>
-            !s.IsWallShot &&
+            s.IsRegularStation &&
             s.To == stationName);
 
         if (original == null)
@@ -749,7 +749,7 @@ public partial class CaveViewerViewModel : ObservableObject
         inclination);
 
     var parent = _originalShots.FirstOrDefault(s =>
-        !s.IsWallShot &&
+        s.IsRegularStation &&
         s.To == stationName);
 
     if (parent == null)
@@ -772,6 +772,14 @@ public partial class CaveViewerViewModel : ObservableObject
     {
         throw new InvalidOperationException(
             "Wall shot names must contain 'ws'.");
+    }
+    
+    if (wallShotName.Contains(
+            "ap",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Wall shot names must not contain 'ap'.");
     }
 
     bool originalNameExists =

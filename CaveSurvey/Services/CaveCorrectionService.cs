@@ -18,7 +18,8 @@ public static class CaveCorrectionService
         {
             var shot = CopyShot(original);
 
-            if (corrections.TryGetValue(
+            if (!original.IsAnchorPoint &&
+                corrections.TryGetValue(
                     original.Id,
                     out var correction))
             {
@@ -49,7 +50,7 @@ public static class CaveCorrectionService
         }
 
         var stationsById = effectiveShots
-            .Where(s => !s.IsWallShot)
+            .Where(s => s.IsRegularStation)
             .ToDictionary(s => s.Id);
 
         var usedNames = effectiveShots
