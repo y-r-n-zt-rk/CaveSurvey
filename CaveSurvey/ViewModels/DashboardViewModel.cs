@@ -307,6 +307,7 @@ public partial class DashboardViewModel : ObservableObject
             case "overview":
             case "cave":
             case "srt":
+            case "projection":
 
                 if (!CanGenerateGeometry)
                     return;
@@ -318,6 +319,8 @@ public partial class DashboardViewModel : ObservableObject
                     "cave" => ViewerMode.CaveEditor,
 
                     "srt" => ViewerMode.SrtEditor,
+                    
+                    "projection" => ViewerMode.MapProjection,
 
                     _ => ViewerMode.Overview
                 };

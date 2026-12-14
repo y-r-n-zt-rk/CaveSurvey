@@ -19,6 +19,8 @@ public partial class CaveViewerViewModel : ObservableObject
 
     private CaveCorrections? _sessionCorrections;
     
+    private ProjectionSession? _projectionSession;
+    
     private string? _initialSessionSnapshot;
     
     private bool _isLeaving;
@@ -40,6 +42,9 @@ public partial class CaveViewerViewModel : ObservableObject
 
     public bool CanEditAnchors =>
         Mode == ViewerMode.SrtEditor;
+    
+    public bool CanEditProjection =>
+        Mode == ViewerMode.MapProjection;
 
     [ObservableProperty] private string projectName = "";
 
@@ -65,6 +70,8 @@ public partial class CaveViewerViewModel : ObservableObject
         _originalShots = null;
 
         _sessionCorrections = null;
+        
+        _projectionSession = null;
 
         HasUnsavedChanges = false;
         
@@ -85,6 +92,8 @@ public partial class CaveViewerViewModel : ObservableObject
             ViewerMode.CaveEditor => "3D cave editor",
 
             ViewerMode.SrtEditor => "3D SRT editor",
+            
+            ViewerMode.MapProjection => "2D map projection",
 
             _ => "3D viewer"
         };
@@ -131,6 +140,20 @@ public partial class CaveViewerViewModel : ObservableObject
                     _originalShots,
                     _sessionCorrections);
             }
+            else if (CanEditProjection)
+            {
+                if (_projectionSession == null)
+                {
+                    var approvedShots =
+                        await _effectiveSurveyService
+                            .GetApprovedShotsAsync(project.Id);
+
+                    _projectionSession =
+                        new ProjectionSession(approvedShots);
+                }
+
+                shots = _projectionSession.GetProjectedShots();
+            }
             else
             {
                 shots =
@@ -170,7 +193,18 @@ public partial class CaveViewerViewModel : ObservableObject
                     {
                         canEditCave = CanEditCave,
 
-                        canEditAnchors = CanEditAnchors
+                        canEditAnchors = CanEditAnchors,
+
+                        canEditProjection = CanEditProjection
+                    },
+
+                    projectionSettings = new
+                    {
+                        compassFlattened =
+                            _projectionSession?.CompassFlattened ?? false,
+
+                        inclinationFlattened =
+                            _projectionSession?.InclinationFlattened ?? false
                     },
 
                     cameraSettings = new
@@ -190,11 +224,19 @@ public partial class CaveViewerViewModel : ObservableObject
                         {
                             from = s.From,
                             to = s.To,
+
                             isWallShot = s.IsWallShot,
 
                             distance = s.Distance,
                             compass = s.Compass,
-                            inclination = s.Inclination
+                            inclination = s.Inclination,
+
+                            originalCompass =
+                                _projectionSession?.GetOriginalCompass(s.To)
+                                ?? s.Compass,
+
+                            compassOverride =
+                                _projectionSession?.GetCompassOverride(s.To)
                         })
                         .ToList(),
 
@@ -299,6 +341,69 @@ public partial class CaveViewerViewModel : ObservableObject
             _initialSessionSnapshot;
 
         UpdateEditorStatus();
+    }
+    
+    public void EditProjection(CaveEditRequest request)
+    {
+        if (!CanEditProjection ||
+            _projectionSession == null)
+        {
+            throw new InvalidOperationException(
+                "The projection session is not initialized.");
+        }
+
+        switch (request.Action)
+        {
+            case "setAllCompass":
+
+                _projectionSession.SetAllCompass(
+                    request.ProjectionValue);
+
+                break;
+
+            case "setAllInclination":
+
+                if (request.ProjectionValue.HasValue &&
+                    request.ProjectionValue.Value != 0)
+                {
+                    throw new InvalidOperationException(
+                        "Projection inclination must be zero or unchanged.");
+                }
+
+                _projectionSession.SetAllInclination(
+                    request.ProjectionValue.HasValue);
+
+                break;
+
+            case "setStationCompass":
+
+                _projectionSession.SetStationCompass(
+                    request.StationName,
+                    request.ProjectionValue);
+
+                break;
+
+            case "flipCompass":
+
+                _projectionSession.FlipCompass(
+                    request.StationName,
+                    false);
+
+                break;
+
+            case "flipDownstreamCompass":
+
+                _projectionSession.FlipCompass(
+                    request.StationName,
+                    true);
+
+                break;
+
+            default:
+
+                throw new InvalidOperationException(
+                    "Unknown projection action.");
+        }
     }
 
     public void EditLrudDistance(

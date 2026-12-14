@@ -17,4 +17,6 @@ public class CaveEditRequest
     public double Inclination { get; set; }
 
     public string Notes { get; set; } = "";
+    
+    public double? ProjectionValue { get; set; }
 }

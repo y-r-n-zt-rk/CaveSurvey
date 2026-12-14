@@ -110,7 +110,8 @@ public partial class CaveViewerPage :
                 _isLoading ||
                 _viewModel.IsBusy ||
                 _viewModel.IsLeaving ||
-                !_viewModel.CanEditCave)
+                (!_viewModel.CanEditCave &&
+                 !_viewModel.CanEditProjection))
             {
                 return;
             }
@@ -131,6 +132,21 @@ public partial class CaveViewerPage :
 
                 if (request == null)
                     return;
+
+                if (_viewModel.CanEditProjection)
+                {
+                    _viewModel.EditProjection(request);
+
+                    string projectionJson =
+                        await _viewModel.LoadGeometryAsync();
+
+                    if (_isAppearing)
+                    {
+                        Viewer.SendRawMessage(projectionJson);
+                    }
+
+                    return;
+                }
 
                 switch (request.Action)
                 {

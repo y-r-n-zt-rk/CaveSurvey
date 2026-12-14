@@ -31,6 +31,24 @@ controls.enableZoom = true;
 controls.enablePan = true;
 controls.enableDamping = true;
 
+const projectionCaptureControls =
+    document.getElementById(
+        "projectionCaptureControls"
+    );
+
+const createProjectionButton =
+    document.getElementById("createProjection");
+
+const projectionCaptureActions =
+    document.getElementById(
+        "projectionCaptureActions"
+    );
+
+const projectionViewStatus =
+    document.getElementById(
+        "projectionViewStatus"
+    );
+
 // Camera movement
 
 let moveSensitivity = 1.0;
@@ -66,6 +84,27 @@ const cameraDirection = new THREE.Vector3();
 const worldUp = new THREE.Vector3(0, 1, 0);
 
 let previousFrameTime = null;
+
+const projectionCamera =
+    new THREE.OrthographicCamera(
+        -1, 1, 1, -1, 0.01, 10000
+    );
+
+let isProjectionCapture = false;
+
+let projectionTarget = new THREE.Vector3();
+
+let projectionRadius = 1;
+
+let projectionHalfSize = 1;
+
+let projectionAngle = 0;
+
+let projectionTopDown = false;
+
+let projectionDrag = null;
+
+let projectionVisibility = null;
 
 function applyCameraSettings(settings) {
 
@@ -169,6 +208,18 @@ const wallShotNotesField =
 
 const wallShotNotes =
     document.getElementById("wallShotNotes");
+
+const projectionControls =
+    document.getElementById("projectionControls");
+
+const projectionStationControls =
+    document.getElementById("projectionStationControls");
+
+const projectionStationCompass =
+    document.getElementById("projectionStationCompass");
+
+const projectionFlipControls =
+    document.getElementById("projectionFlipControls");
 
 let wallShotEditorMode = "edit";
 
@@ -356,7 +407,8 @@ function drawCave(data, preserveView = false) {
     clearSelection();
 
     currentData = data;
-
+    
+    updateProjectionControls();
     clearGroup(stationGroup);
     clearGroup(centerlineGroup);
     clearGroup(wallShotGroup);
@@ -562,6 +614,8 @@ function clearSelection() {
     wallShotNotesField.hidden = true;
 
     wallShotEditorMode = "edit";
+
+    projectionStationControls.hidden = true;
 }
 
 function highlightObject(object) {
@@ -685,6 +739,13 @@ function selectObject(selection) {
                     "None") + "\n\n" +
 
                 "Notes: " + (data.notes || "—");
+
+            if (viewerMode === "MapProjection") {
+
+                updateProjectionStationControls(
+                    selectedObject.data
+                );
+            }
 
             lrudSelection.hidden =
                 viewerMode !== "CaveEditor";
@@ -1188,6 +1249,10 @@ function selectLrudDirection(direction) {
 
 function pickObject(clientX, clientY) {
 
+    if (isProjectionCapture) {
+        return;
+    }
+
     const rect =
         renderer.domElement.getBoundingClientRect();
 
@@ -1462,8 +1527,13 @@ function configureViewer(mode, editPermissions) {
 
     const isCaveEditor = viewerMode === "CaveEditor";
     const isOverview = viewerMode === "Overview";
+    const isProjection = viewerMode === "MapProjection";
 
-    const allowWallShots = isCaveEditor || isOverview;
+    const allowWallShots =
+        isCaveEditor || isOverview || isProjection;
+
+    projectionControls.hidden = !isProjection;
+    projectionCaptureControls.hidden = !isProjection;
 
     setVisibility("showWalls", true);
     setVisibility("showWireframe", false);
@@ -1692,6 +1762,10 @@ bindJoystick(
 
 function updateCameraMovement(deltaTime) {
 
+    if (isProjectionCapture) {
+        return;
+    }
+
     let forward = horizontalInput.y;
     let right = horizontalInput.x;
     let up = verticalInput.y;
@@ -1790,8 +1864,722 @@ function updateCameraMovement(deltaTime) {
 }
 
 // Reset camera
-document.getElementById("resetCamera").addEventListener("click", () => {
-    controls.reset();
+document.getElementById(
+    "resetCamera"
+).addEventListener("click", () => {
+
+    if (!isProjectionCapture) {
+
+        controls.reset();
+    }
+});
+
+function sendProjectionRequest(
+    action,
+    projectionValue = null,
+    stationName = ""
+) {
+
+    if (viewerMode !== "MapProjection") {
+        return;
+    }
+
+    window.HybridWebView.SendRawMessage(
+        JSON.stringify({
+            action,
+            projectionValue,
+            stationName
+        })
+    );
+}
+
+function updateProjectionControls() {
+
+    if (viewerMode !== "MapProjection" ||
+        !currentData) {
+        return;
+    }
+
+    const settings =
+        currentData.projectionSettings;
+
+    const regularLegs =
+        currentData.legs.filter(
+            leg => !leg.isWallShot
+        );
+
+    const allOriginal = regularLegs.every(
+        leg => leg.compassOverride == null
+    );
+
+    const allZero = regularLegs.every(
+        leg => leg.compassOverride === 0
+    );
+
+    const allReverse = regularLegs.every(
+        leg => leg.compassOverride === 180
+    );
+
+    document.getElementById(
+        "projectionCompassReset"
+    ).classList.toggle(
+        "projectionActive",
+        allOriginal
+    );
+
+    document.getElementById(
+        "projectionCompassZero"
+    ).classList.toggle(
+        "projectionActive",
+        allZero
+    );
+
+    document.getElementById(
+        "projectionCompassReverse"
+    ).classList.toggle(
+        "projectionActive",
+        allReverse
+    );
+
+    document.getElementById(
+        "projectionInclinationReset"
+    ).classList.toggle(
+        "projectionActive",
+        !settings.inclinationFlattened
+    );
+
+    document.getElementById(
+        "projectionInclinationZero"
+    ).classList.toggle(
+        "projectionActive",
+        settings.inclinationFlattened
+    );
+}
+
+function updateProjectionStationControls(station) {
+
+    projectionStationControls.hidden = true;
+
+    if (viewerMode !== "MapProjection") {
+        return;
+    }
+
+    const leg = currentData.legs.find(
+        leg =>
+            leg.to === station.name &&
+            !leg.isWallShot
+    );
+
+    if (!leg) {
+        return;
+    }
+
+    selectionDetails.textContent +=
+        "\nOriginal compass: " +
+        formatNumber(leg.originalCompass) +
+        "°" +
+        "\nCurrent compass: " +
+        formatNumber(leg.compass) +
+        "°";
+
+    projectionStationCompass.value =
+        leg.compassOverride == null
+            ? "original"
+            : String(leg.compassOverride);
+
+    projectionFlipControls.hidden =
+        !currentData.projectionSettings
+            .compassFlattened;
+
+    projectionStationControls.hidden = false;
+}
+
+document.getElementById(
+    "projectionCompassReset"
+).addEventListener("click", () => {
+
+    sendProjectionRequest("setAllCompass");
+});
+
+document.getElementById(
+    "projectionCompassZero"
+).addEventListener("click", () => {
+
+    sendProjectionRequest("setAllCompass", 0);
+});
+
+document.getElementById(
+    "projectionCompassReverse"
+).addEventListener("click", () => {
+
+    sendProjectionRequest("setAllCompass", 180);
+});
+
+document.getElementById(
+    "projectionInclinationReset"
+).addEventListener("click", () => {
+
+    sendProjectionRequest("setAllInclination");
+});
+
+document.getElementById(
+    "projectionInclinationZero"
+).addEventListener("click", () => {
+
+    sendProjectionRequest("setAllInclination", 0);
+});
+
+projectionStationCompass.addEventListener(
+    "change",
+    () => {
+
+        if (selectedObject?.type !== "station") {
+            return;
+        }
+
+        const value =
+            projectionStationCompass.value;
+
+        sendProjectionRequest(
+            "setStationCompass",
+            value === "original"
+                ? null
+                : Number(value),
+            selectedObject.data.name
+        );
+    }
+);
+
+document.getElementById(
+    "flipProjectionLeg"
+).addEventListener("click", () => {
+
+    if (selectedObject?.type !== "station") {
+        return;
+    }
+
+    sendProjectionRequest(
+        "flipCompass",
+        null,
+        selectedObject.data.name
+    );
+});
+
+document.getElementById(
+    "flipProjectionBranch"
+).addEventListener("click", () => {
+
+    if (selectedObject?.type !== "station") {
+        return;
+    }
+
+    sendProjectionRequest(
+        "flipDownstreamCompass",
+        null,
+        selectedObject.data.name
+    );
+});
+
+function fitProjectionCamera() {
+
+    const bounds = new THREE.Box3();
+
+    const vertices =
+        currentData.wallMesh?.vertices ?? [];
+
+    for (let i = 0; i < vertices.length; i += 3) {
+
+        bounds.expandByPoint(
+            new THREE.Vector3(
+                vertices[i],
+                vertices[i + 1],
+                vertices[i + 2]
+            )
+        );
+    }
+
+    // Future SRT anchor support.
+
+    for (const anchor of currentData.anchors ?? []) {
+
+        bounds.expandByPoint(
+            new THREE.Vector3(
+                anchor.x,
+                anchor.y,
+                anchor.z
+            )
+        );
+    }
+
+    if (bounds.isEmpty()) {
+
+        for (const station of currentData.stations) {
+
+            if (!station.isWallShot) {
+
+                bounds.expandByPoint(
+                    position(station)
+                );
+            }
+        }
+    }
+
+    const sphere = bounds.getBoundingSphere(
+        new THREE.Sphere()
+    );
+
+    projectionTarget.copy(sphere.center);
+
+    projectionRadius = Math.max(
+        sphere.radius,
+        0.1
+    );
+
+    projectionHalfSize =
+        projectionRadius * 1.15;
+
+    projectionCamera.near = 0.01;
+
+    projectionCamera.far =
+        projectionRadius * 6 + 10;
+
+    projectionCamera.zoom = 1;
+
+    resizeProjectionCamera();
+}
+
+function resizeProjectionCamera() {
+
+    const aspect =
+        window.innerWidth /
+        Math.max(window.innerHeight, 1);
+
+    const halfWidth =
+        aspect >= 1
+            ? projectionHalfSize * aspect
+            : projectionHalfSize;
+
+    const halfHeight =
+        aspect >= 1
+            ? projectionHalfSize
+            : projectionHalfSize / aspect;
+
+    projectionCamera.left = -halfWidth;
+
+    projectionCamera.right = halfWidth;
+
+    projectionCamera.top = halfHeight;
+
+    projectionCamera.bottom = -halfHeight;
+
+    projectionCamera.updateProjectionMatrix();
+}
+
+function updateProjectionCamera() {
+
+    const distance =
+        projectionRadius * 3 + 1;
+
+    const flattened =
+        currentData.projectionSettings
+            .compassFlattened;
+
+    if (projectionTopDown && !flattened) {
+
+        projectionCamera.position.set(
+            projectionTarget.x,
+            projectionTarget.y + distance,
+            projectionTarget.z
+        );
+
+        // Keep north at the top of the drawing.
+
+        projectionCamera.up.set(0, 0, -1);
+
+        projectionViewStatus.textContent =
+            "Top-down view";
+
+    } else {
+
+        projectionCamera.position.set(
+
+            projectionTarget.x +
+            Math.cos(projectionAngle) * distance,
+
+            projectionTarget.y,
+
+            projectionTarget.z +
+            Math.sin(projectionAngle) * distance
+        );
+
+        projectionCamera.up.set(0, 1, 0);
+
+        if (flattened) {
+
+            projectionViewStatus.textContent =
+                Math.cos(projectionAngle) > 0
+                    ? "Front view"
+                    : "Back view";
+
+        } else {
+
+            projectionViewStatus.textContent =
+                "Horizontal view";
+        }
+    }
+
+    projectionCamera.lookAt(projectionTarget);
+
+    projectionCamera.updateMatrixWorld(true);
+}
+
+function enterProjectionCapture() {
+
+    if (viewerMode !== "MapProjection" ||
+        !currentData ||
+        isProjectionCapture) {
+
+        return;
+    }
+
+    clearSelection();
+
+    pointerStart = null;
+
+    projectionDrag = null;
+
+    pressedKeys.clear();
+
+    horizontalInput.x = 0;
+    horizontalInput.y = 0;
+
+    verticalInput.x = 0;
+    verticalInput.y = 0;
+
+    projectionVisibility = {
+
+        walls: wallGroup.visible,
+
+        wireframe: wireframeGroup.visible,
+
+        stations: stationGroup.visible,
+
+        centerline: centerlineGroup.visible,
+
+        wallShots: wallShotGroup.visible,
+
+        lrud: lrudGroup.visible,
+
+        opacity: Number(
+            document.getElementById(
+                "wallOpacity"
+            ).value
+        )
+    };
+
+    isProjectionCapture = true;
+
+    controls.enabled = false;
+
+    document.getElementById(
+        "movementControls"
+    ).style.display = "none";
+
+    projectionControls.hidden = true;
+
+    createProjectionButton.hidden = true;
+
+    projectionCaptureActions.hidden = false;
+
+    projectionViewStatus.hidden = false;
+
+    document.getElementById(
+        "resetCamera"
+    ).disabled = true;
+
+    // Disable normal geometry controls.
+
+    document.querySelectorAll(
+        "#controls input"
+    ).forEach(input => {
+
+        input.disabled = true;
+    });
+
+    // Display only the cave walls.
+
+    wallGroup.visible = true;
+
+    wireframeGroup.visible = false;
+
+    stationGroup.visible = false;
+
+    centerlineGroup.visible = false;
+
+    wallShotGroup.visible = false;
+
+    lrudGroup.visible = false;
+
+    setWallOpacity(100);
+
+    const flattened =
+        currentData.projectionSettings
+            .compassFlattened;
+
+    projectionTopDown = false;
+
+    if (flattened) {
+
+        projectionAngle = 0;
+
+    } else {
+
+        const offset =
+            camera.position.clone()
+                .sub(controls.target);
+
+        projectionAngle = Math.atan2(
+            offset.z,
+            offset.x
+        );
+    }
+
+    fitProjectionCamera();
+
+    updateProjectionCamera();
+}
+
+function exitProjectionCapture() {
+
+    if (!isProjectionCapture) {
+        return;
+    }
+
+    isProjectionCapture = false;
+
+    projectionDrag = null;
+
+    pointerStart = null;
+
+    controls.enabled = true;
+
+    document.getElementById(
+        "movementControls"
+    ).style.display = "flex";
+
+    projectionControls.hidden = false;
+
+    createProjectionButton.hidden = false;
+
+    projectionCaptureActions.hidden = true;
+
+    projectionViewStatus.hidden = true;
+
+    document.getElementById(
+        "resetCamera"
+    ).disabled = false;
+
+    document.querySelectorAll(
+        "#controls input"
+    ).forEach(input => {
+
+        input.disabled = false;
+    });
+
+    setControlAvailable("showLrud", false);
+
+    if (projectionVisibility) {
+
+        wallGroup.visible =
+            projectionVisibility.walls;
+
+        wireframeGroup.visible =
+            projectionVisibility.wireframe;
+
+        stationGroup.visible =
+            projectionVisibility.stations;
+
+        centerlineGroup.visible =
+            projectionVisibility.centerline;
+
+        wallShotGroup.visible =
+            projectionVisibility.wallShots;
+
+        lrudGroup.visible =
+            projectionVisibility.lrud;
+
+        setWallOpacity(
+            projectionVisibility.opacity
+        );
+    }
+
+    projectionVisibility = null;
+}
+
+function startProjectionDrag(event) {
+
+    if (!isProjectionCapture ||
+        !event.isPrimary ||
+        event.button !== 0) {
+
+        return;
+    }
+
+    projectionDrag = {
+
+        pointerId: event.pointerId,
+
+        startX: event.clientX,
+
+        startY: event.clientY,
+
+        lastX: event.clientX,
+
+        switched: false
+    };
+
+    renderer.domElement.setPointerCapture(
+        event.pointerId
+    );
+}
+
+function moveProjectionDrag(event) {
+
+    if (!isProjectionCapture ||
+        !projectionDrag ||
+        event.pointerId !==
+        projectionDrag.pointerId) {
+
+        return;
+    }
+
+    const totalX =
+        event.clientX - projectionDrag.startX;
+
+    const totalY =
+        event.clientY - projectionDrag.startY;
+
+    const deltaX =
+        event.clientX - projectionDrag.lastX;
+
+    projectionDrag.lastX = event.clientX;
+
+    const flattened =
+        currentData.projectionSettings
+            .compassFlattened;
+
+    const threshold = 35;
+
+    if (flattened) {
+
+        if (!projectionDrag.switched &&
+            Math.abs(totalX) >= threshold) {
+
+            projectionAngle =
+                Math.cos(projectionAngle) > 0
+                    ? Math.PI
+                    : 0;
+
+            projectionDrag.switched = true;
+        }
+
+    } else {
+
+        const verticalDrag =
+            Math.abs(totalY) >
+            Math.abs(totalX);
+
+        if (verticalDrag &&
+            Math.abs(totalY) >= threshold &&
+            !projectionDrag.switched) {
+
+            projectionTopDown = totalY < 0;
+
+            projectionDrag.switched = true;
+
+        } else if (!verticalDrag &&
+            !projectionTopDown &&
+            !projectionDrag.switched) {
+
+            projectionAngle -= deltaX * 0.008;
+        }
+    }
+
+    updateProjectionCamera();
+}
+
+function endProjectionDrag(event) {
+
+    if (!projectionDrag ||
+        event.pointerId !==
+        projectionDrag.pointerId) {
+
+        return;
+    }
+
+    projectionDrag = null;
+
+    if (renderer.domElement.hasPointerCapture(
+        event.pointerId)) {
+
+        renderer.domElement.releasePointerCapture(
+            event.pointerId
+        );
+    }
+}
+
+renderer.domElement.addEventListener(
+    "pointerdown",
+    startProjectionDrag
+);
+
+renderer.domElement.addEventListener(
+    "pointermove",
+    moveProjectionDrag
+);
+
+renderer.domElement.addEventListener(
+    "pointerup",
+    endProjectionDrag
+);
+
+renderer.domElement.addEventListener(
+    "pointercancel",
+    endProjectionDrag
+);
+
+renderer.domElement.addEventListener(
+    "lostpointercapture",
+    endProjectionDrag
+);
+
+createProjectionButton.addEventListener(
+    "click",
+    enterProjectionCapture
+);
+
+document.getElementById(
+    "exitProjection"
+).addEventListener(
+    "click",
+    exitProjectionCapture
+);
+
+document.getElementById(
+    "snapProjection"
+).addEventListener("click", () => {
+
+    if (!isProjectionCapture) {
+        return;
+    }
+
+    console.log(
+        "Projection captured",
+        projectionCamera.position.toArray()
+    );
+
+    projectionViewStatus.textContent +=
+        " · Captured";
 });
 
 // Receive geometry from C#.
@@ -1829,6 +2617,10 @@ window.addEventListener(
 
 // Window resizing
 window.addEventListener("resize", () => {
+    if (isProjectionCapture) {
+
+        resizeProjectionCamera();
+    }
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1848,9 +2640,22 @@ renderer.setAnimationLoop(time => {
 
     updateCameraMovement(deltaTime);
 
-    controls.update();
+    if (isProjectionCapture) {
 
-    renderer.render(scene, camera);
+        renderer.render(
+            scene,
+            projectionCamera
+        );
+
+    } else {
+
+        controls.update();
+
+        renderer.render(
+            scene,
+            camera
+        );
+    }
 });
 
 // Request survey data from C#.

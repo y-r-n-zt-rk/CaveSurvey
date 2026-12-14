@@ -266,3 +266,54 @@ canvas {
     max-height: calc(100vh - 60px);
     overflow-y: auto;
 }
+
+#projectionControls button {
+    margin-top: 3px;
+}
+
+#projectionControls .projectionActive {
+    outline: 2px solid #4387d5;
+    outline-offset: -2px;
+    font-weight: bold;
+}
+
+#projectionStationControls {
+    margin-bottom: 10px;
+}
+
+#projectionStationControls label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+#projectionStationCompass {
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+}
+
+#projectionFlipControls button {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#controls {
+    max-height: calc(100vh - 44px);
+    overflow-y: auto;
+}
+
+#projectionCaptureActions:not([hidden]) {
+    display: flex;
+    gap: 6px;
+}
+
+#projectionCaptureActions button {
+    flex: 1;
+}
+
+#projectionViewStatus {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 12px;
+}

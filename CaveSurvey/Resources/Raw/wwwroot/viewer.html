@@ -88,6 +88,60 @@
 
     <hr>
 
+    <div id="projectionControls" hidden>
+
+        <label>Compass</label>
+
+        <button id="projectionCompassReset">
+            Unchanged
+        </button>
+
+        <button id="projectionCompassZero">
+            All 0°
+        </button>
+
+        <button id="projectionCompassReverse">
+            All 180°
+        </button>
+
+        <hr>
+
+        <label>Inclination</label>
+
+        <button id="projectionInclinationReset">
+            Unchanged
+        </button>
+
+        <button id="projectionInclinationZero">
+            All 0°
+        </button>
+
+        <hr>
+
+    </div>
+
+    <div id="projectionCaptureControls" hidden>
+
+        <button id="createProjection">
+            Create 2D projection
+        </button>
+
+        <div id="projectionCaptureActions" hidden>
+
+            <button id="exitProjection">
+                Exit
+            </button>
+
+            <button id="snapProjection">
+                Snap
+            </button>
+
+        </div>
+
+        <div id="projectionViewStatus" hidden></div>
+
+    </div>
+
     <button id="resetCamera">Reset camera</button>
 
 </div>
@@ -212,6 +266,42 @@
         <button id="cancelWallShotEdit">
             Cancel
         </button>
+
+    </div>
+
+    <div id="projectionStationControls" hidden>
+
+        <label for="projectionStationCompass">
+            Projection compass
+        </label>
+
+        <select id="projectionStationCompass">
+
+            <option value="original">
+                Unchanged
+            </option>
+
+            <option value="0">
+                0°
+            </option>
+
+            <option value="180">
+                180°
+            </option>
+
+        </select>
+
+        <div id="projectionFlipControls" hidden>
+
+            <button id="flipProjectionLeg">
+                Flip incoming leg
+            </button>
+
+            <button id="flipProjectionBranch">
+                Flip incoming leg and downstream legs
+            </button>
+
+        </div>
 
     </div>
 
