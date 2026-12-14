@@ -135,6 +135,30 @@ public partial class CaveViewerPage :
 
                 if (_viewModel.CanEditProjection)
                 {
+                    if (request.Action == "saveProjection")
+                    {
+                        var projection =
+                            await _viewModel.SaveProjectionAsync(
+                                request.SvgContent);
+
+                        if (_isAppearing)
+                        {
+                            string response = JsonSerializer.Serialize(
+                                new
+                                {
+                                    messageType = "projectionSaved",
+
+                                    projectionId = projection.Id,
+
+                                    name = projection.Name
+                                });
+
+                            Viewer.SendRawMessage(response);
+                        }
+
+                        return;
+                    }
+
                     _viewModel.EditProjection(request);
 
                     string projectionJson =
@@ -213,10 +237,25 @@ public partial class CaveViewerPage :
             {
                 if (_isAppearing)
                 {
-                    await DisplayAlertAsync(
-                        "Editing error",
-                        ex.Message,
-                        "OK");
+                    if (_viewModel.CanEditProjection)
+                    {
+                        string response = JsonSerializer.Serialize(
+                            new
+                            {
+                                messageType = "projectionError",
+
+                                message = ex.Message
+                            });
+
+                        Viewer.SendRawMessage(response);
+                    }
+                    else
+                    {
+                        await DisplayAlertAsync(
+                            "Editing error",
+                            ex.Message,
+                            "OK");
+                    }
                 }
             }
             finally

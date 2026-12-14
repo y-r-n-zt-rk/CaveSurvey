@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.Services;
+using System.Collections.ObjectModel;
+using CaveSurvey.Views;
 
 namespace CaveSurvey.ViewModels;
 
@@ -23,6 +25,22 @@ public partial class ExportViewModel : ObservableObject
     private bool isBusy;
 
     public bool IsNotBusy => !IsBusy;
+    
+    public ObservableCollection<CaveProjection> Projections
+    {
+        get;
+    } = new();
+
+    public bool HasProjections =>
+        Projections.Count > 0;
+
+    public bool HasNoProjections =>
+        Projections.Count == 0;
+
+    public string ProjectionCountText =>
+        Projections.Count == 1
+            ? "1 saved projection"
+            : $"{Projections.Count} saved projections";
 
     // OBJ export options.
 
@@ -82,6 +100,53 @@ public partial class ExportViewModel : ObservableObject
         _project = project;
 
         ProjectName = project.Name;
+    }
+    
+    public async Task LoadProjectionsAsync()
+    {
+        var project = _project;
+
+        if (project == null || IsBusy)
+            return;
+
+        IsBusy = true;
+
+        try
+        {
+            await RefreshProjectionsAsync(project.Id);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Projection error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task RefreshProjectionsAsync(
+        int projectId)
+    {
+        var projections =
+            await _database.GetProjectionsAsync(
+                projectId);
+
+        Projections.Clear();
+
+        foreach (var projection in projections)
+        {
+            Projections.Add(projection);
+        }
+
+        OnPropertyChanged(nameof(HasProjections));
+
+        OnPropertyChanged(nameof(HasNoProjections));
+
+        OnPropertyChanged(nameof(ProjectionCountText));
     }
 
     // CSV export.
@@ -279,6 +344,209 @@ public partial class ExportViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlertAsync(
                 "Export error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+    
+    // SVG projection operations.
+
+    [RelayCommand]
+    private async Task PreviewProjection(
+        CaveProjection? projection)
+    {
+        if (_project == null ||
+            projection == null ||
+            IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            var savedProjection =
+                await _database.GetProjectionAsync(
+                    _project.Id,
+                    projection.Id);
+
+            if (savedProjection == null)
+            {
+                throw new InvalidOperationException(
+                    "Projection was not found.");
+            }
+
+            var previewPage =
+                new ProjectionPreviewPage(
+                    savedProjection);
+
+            await Shell.Current.Navigation
+                .PushModalAsync(previewPage);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Preview error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+    
+    [RelayCommand]
+    private async Task RenameProjection(
+        CaveProjection? projection)
+    {
+        var project = _project;
+
+        if (project == null ||
+            projection == null ||
+            IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            string? name =
+                await Shell.Current.DisplayPromptAsync(
+                    "Rename projection",
+                    "Enter a new name.",
+                    accept: "Rename",
+                    cancel: "Cancel",
+                    maxLength: 100,
+                    initialValue: projection.Name);
+
+            if (name == null)
+                return;
+
+            name = name.Trim();
+
+            if (name == projection.Name)
+                return;
+
+            await _database.RenameProjectionAsync(
+                project.Id,
+                projection.Id,
+                name);
+
+            await RefreshProjectionsAsync(
+                project.Id);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Rename error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+    
+    [RelayCommand]
+    private async Task ExportProjection(
+        CaveProjection? projection)
+    {
+        if (_project == null ||
+            projection == null ||
+            IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            var savedProjection =
+                await _database.GetProjectionAsync(
+                    _project.Id,
+                    projection.Id);
+
+            if (savedProjection == null)
+            {
+                throw new InvalidOperationException(
+                    "Projection was not found.");
+            }
+
+            bool saved =
+                await FileExportService.SaveTextFileAsync(
+                    savedProjection.Name,
+                    ".svg",
+                    savedProjection.SvgContent);
+
+            if (saved)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Export successful",
+                    "Projection exported successfully.",
+                    "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Export error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+    
+    [RelayCommand]
+    private async Task DeleteProjection(
+        CaveProjection? projection)
+    {
+        var project = _project;
+
+        if (project == null ||
+            projection == null ||
+            IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            bool confirmed =
+                await Shell.Current.DisplayAlertAsync(
+                    "Delete projection",
+                    $"Delete {projection.Name}?",
+                    "Delete",
+                    "Cancel");
+
+            if (!confirmed)
+                return;
+
+            await _database.DeleteProjectionAsync(
+                project.Id,
+                projection.Id);
+
+            await RefreshProjectionsAsync(
+                project.Id);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Delete error",
                 ex.Message,
                 "OK");
         }

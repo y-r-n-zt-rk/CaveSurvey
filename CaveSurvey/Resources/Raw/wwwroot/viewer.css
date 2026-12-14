@@ -69,6 +69,8 @@ canvas {
 }
 
 #selectionPanel {
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
     position: absolute;
     bottom: 40px;
     right: 10px;
@@ -262,11 +264,6 @@ canvas {
     resize: vertical;
 }
 
-#selectionPanel {
-    max-height: calc(100vh - 60px);
-    overflow-y: auto;
-}
-
 #projectionControls button {
     margin-top: 3px;
 }
@@ -313,50 +310,10 @@ canvas {
 }
 
 #projectionViewStatus {
+    white-space: pre-line;
     margin-top: 8px;
     text-align: center;
     font-size: 12px;
-}
-
-#svgPreviewOverlay {
-    position: fixed;
-    inset: 0;
-
-    background: rgba(0, 0, 0, 0.8);
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    z-index: 100;
-}
-
-#svgPreviewPanel {
-    width: 85%;
-    height: 85%;
-
-    padding: 15px;
-
-    box-sizing: border-box;
-
-    background: white;
-    color: black;
-
-    border-radius: 8px;
-
-    display: flex;
-    flex-direction: column;
-
-    gap: 12px;
-}
-
-#svgPreviewPanel img {
-    width: 100%;
-
-    flex: 1;
-    min-height: 0;
-
-    object-fit: contain;
 }
 
 #svgPreviewPanel button {

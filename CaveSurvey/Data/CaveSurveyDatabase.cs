@@ -36,6 +36,8 @@ public class CaveSurveyDatabase
             await database.CreateTableAsync<AddedWallShot>();
 
             await database.CreateTableAsync<CaveEditState>();
+            
+            await database.CreateTableAsync<CaveProjection>();
 
             _database = database;
         }
@@ -104,6 +106,10 @@ public class CaveSurveyDatabase
 
             connection.Execute(
                 "DELETE FROM SurveyShot WHERE ProjectId = ?",
+                project.Id);
+            
+            connection.Execute(
+                "DELETE FROM CaveProjection WHERE ProjectId = ?",
                 project.Id);
 
             deleted = connection.Delete(project);
@@ -522,6 +528,156 @@ public class CaveSurveyDatabase
         });
     });
 }
+    
+    // PROJECTION OPERATIONS
+
+    public async Task<CaveProjection> SaveProjectionAsync(
+        int projectId,
+        string svgContent)
+    {
+        await Init();
+
+        if (string.IsNullOrWhiteSpace(svgContent))
+        {
+            throw new InvalidOperationException(
+                "The projection is empty.");
+        }
+
+        var projection = new CaveProjection();
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            var project = connection.Find<CaveProject>(
+                projectId);
+
+            if (project == null)
+            {
+                throw new InvalidOperationException(
+                    "Project was not found.");
+            }
+
+            var existingNames = connection
+                .Table<CaveProjection>()
+                .Where(p => p.ProjectId == projectId)
+                .ToList()
+                .Select(p => p.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            int number = 1;
+
+            while (existingNames.Contains(
+                       $"Projection {number}"))
+            {
+                number++;
+            }
+
+            projection = new CaveProjection
+            {
+                ProjectId = projectId,
+
+                Name = $"Projection {number}",
+
+                SvgContent = svgContent,
+
+                CreatedAt = DateTime.Now
+            };
+
+            connection.Insert(projection);
+        });
+
+        return projection;
+    }
+    
+    public async Task<List<CaveProjection>> GetProjectionsAsync(
+        int projectId)
+    {
+        await Init();
+
+        return await _database!
+            .Table<CaveProjection>()
+            .Where(p => p.ProjectId == projectId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync();
+    }
+    
+    public async Task<CaveProjection?> GetProjectionAsync(
+        int projectId,
+        int projectionId)
+    {
+        await Init();
+
+        return await _database!
+            .Table<CaveProjection>()
+            .Where(p =>
+                p.ProjectId == projectId &&
+                p.Id == projectionId)
+            .FirstOrDefaultAsync();
+    }
+    
+    public async Task RenameProjectionAsync(
+        int projectId,
+        int projectionId,
+        string name)
+    {
+        await Init();
+
+        name = name.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new InvalidOperationException(
+                "Enter a projection name.");
+        }
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            var projection = connection
+                .Table<CaveProjection>()
+                .FirstOrDefault(p =>
+                    p.ProjectId == projectId &&
+                    p.Id == projectionId);
+
+            if (projection == null)
+            {
+                throw new InvalidOperationException(
+                    "Projection was not found.");
+            }
+
+            bool nameExists = connection
+                .Table<CaveProjection>()
+                .Where(p => p.ProjectId == projectId)
+                .ToList()
+                .Any(p =>
+                    p.Id != projectionId &&
+                    string.Equals(
+                        p.Name,
+                        name,
+                        StringComparison.OrdinalIgnoreCase));
+
+            if (nameExists)
+            {
+                throw new InvalidOperationException(
+                    "A projection with this name already exists.");
+            }
+
+            projection.Name = name;
+
+            connection.Update(projection);
+        });
+    }
+    
+    public async Task DeleteProjectionAsync(
+        int projectId,
+        int projectionId)
+    {
+        await Init();
+
+        await _database!.ExecuteAsync(
+            @"DELETE FROM CaveProjection
+          WHERE ProjectId = ? AND Id = ?",
+            projectId,
+            projectionId);
+    }
 
     // HELPER METHODS
 

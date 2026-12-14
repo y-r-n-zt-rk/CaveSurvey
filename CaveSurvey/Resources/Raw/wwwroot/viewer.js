@@ -50,6 +50,9 @@ const projectionViewStatus =
         "projectionViewStatus"
     );
 
+const snapProjectionButton =
+    document.getElementById("snapProjection");
+
 // Camera movement
 
 let moveSensitivity = 1.0;
@@ -106,6 +109,8 @@ let projectionTopDown = false;
 let projectionDrag = null;
 
 let projectionVisibility = null;
+
+let isSavingProjection = false;
 
 function applyCameraSettings(settings) {
 
@@ -2352,7 +2357,9 @@ function enterProjectionCapture() {
 
 function exitProjectionCapture() {
 
-    if (!isProjectionCapture) {
+    if (!isProjectionCapture ||
+        isSavingProjection) {
+
         return;
     }
 
@@ -2566,91 +2573,68 @@ document.getElementById(
     exitProjectionCapture
 );
 
-function previewProjectionSvg(svg) {
+function finishProjectionSave() {
 
-    const overlay = document.createElement("div");
+    isSavingProjection = false;
 
-    overlay.id = "svgPreviewOverlay";
+    snapProjectionButton.disabled = false;
 
-    const panel = document.createElement("div");
-
-    panel.id = "svgPreviewPanel";
-
-    const title = document.createElement("strong");
-
-    title.textContent = "Projection preview";
-
-    const image = document.createElement("img");
-
-    const blob = new Blob(
-        [svg],
-        { type: "image/svg+xml" }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    image.src = url;
-
-    image.alt = "Cave projection";
-
-    const closeButton =
-        document.createElement("button");
-
-    closeButton.textContent = "Close";
-
-    closeButton.addEventListener("click", () => {
-
-        URL.revokeObjectURL(url);
-
-        overlay.remove();
-    });
-
-    panel.appendChild(title);
-
-    panel.appendChild(image);
-
-    panel.appendChild(closeButton);
-
-    overlay.appendChild(panel);
-
-    document.body.appendChild(overlay);
+    snapProjectionButton.textContent = "Snap";
 }
 
 document.getElementById(
     "snapProjection"
-).addEventListener("click", () => {
+).addEventListener("click",
+    () => {
 
-    if (!isProjectionCapture ||
-        !currentData) {
+        if (!isProjectionCapture ||
+            !currentData ||
+            isSavingProjection) {
 
-        return;
+            return;
+        }
+
+        try {
+
+            isSavingProjection = true;
+
+            snapProjectionButton.disabled = true;
+
+            snapProjectionButton.textContent =
+                "Saving...";
+
+            const svg = generateProjectionSvg(
+
+                currentData.wallMesh,
+
+                projectionCamera,
+
+                currentData.anchors ?? []
+            );
+
+            window.HybridWebView.SendRawMessage(
+
+                JSON.stringify({
+
+                    action: "saveProjection",
+
+                    svgContent: svg
+                })
+            );
+
+        } catch (error) {
+
+            finishProjectionSave();
+
+            alert(
+                "Projection error:\n" +
+                error.message
+            );
+        }
     }
+);
 
-    try {
-
-        const svg = generateProjectionSvg(
-
-            currentData.wallMesh,
-
-            projectionCamera,
-
-            currentData.anchors ?? []
-        );
-
-        console.log(svg);
-
-        previewProjectionSvg(svg);
-
-    } catch (error) {
-
-        alert(
-            "Projection error:\n" +
-            error.message
-        );
-    }
-});
-
-// Receive geometry from C#.
+// Receive messages from C#.
 window.addEventListener(
     "HybridWebViewMessageReceived",
     event => {
@@ -2660,15 +2644,46 @@ window.addEventListener(
             const data =
                 JSON.parse(event.detail.message);
 
+            if (data.messageType === "projectionSaved") {
+
+                finishProjectionSave();
+
+                if (isProjectionCapture) {
+
+                    updateProjectionCamera();
+
+                    projectionViewStatus.textContent +=
+                        "\nSaved: " + data.name;
+                }
+
+                return;
+            }
+
+            if (data.messageType === "projectionError") {
+
+                finishProjectionSave();
+
+                alert(
+                    "Projection error:\n" +
+                    data.message
+                );
+
+                return;
+            }
+
             const isFirstLoad =
                 currentData === null;
 
             if (isFirstLoad) {
 
-                applyCameraSettings(data.cameraSettings);
+                applyCameraSettings(
+                    data.cameraSettings
+                );
 
                 configureViewer(
+
                     data.viewerMode,
+
                     data.permissions
                 );
             }
@@ -2676,6 +2691,8 @@ window.addEventListener(
             drawCave(data, !isFirstLoad);
 
         } catch (error) {
+
+            finishProjectionSave();
 
             status.textContent =
                 "ERROR:\n" + error.message;

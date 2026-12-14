@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="CaveSurvey.Views.ProjectionPreviewPage"
+    Title="Projection preview">
+
+    <Grid
+        Padding="12"
+        RowDefinitions="Auto,*,Auto"
+        RowSpacing="12">
+
+        <Grid
+            Grid.Row="0"
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="10">
+
+            <Label
+                x:Name="ProjectionTitle"
+                Grid.Column="0"
+                FontSize="20"
+                FontAttributes="Bold"
+                VerticalOptions="Center"
+                LineBreakMode="TailTruncation"/>
+
+            <Button
+                Grid.Column="1"
+                Style="{StaticResource NormalBut}"
+                Text="Close"
+                Clicked="CloseClicked"/>
+
+        </Grid>
+
+        <Border
+            Grid.Row="1"
+            StrokeThickness="1"
+            Padding="0">
+
+            <WebView
+                x:Name="PreviewWebView"
+                BackgroundColor="White"/>
+
+        </Border>
+
+        <Label
+            Grid.Row="2"
+            x:Name="ProjectionDate"
+            HorizontalOptions="Center"
+            FontSize="12"/>
+
+    </Grid>
+
+</ContentPage>

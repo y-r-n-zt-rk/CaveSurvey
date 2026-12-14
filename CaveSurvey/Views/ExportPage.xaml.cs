@@ -29,4 +29,19 @@ public partial class ExportPage :
             _viewModel.Initialize(project);
         }
     }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+
+        await _viewModel.LoadProjectionsAsync();
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        if (_viewModel.IsBusy)
+            return true;
+
+        return base.OnBackButtonPressed();
+    }
 }

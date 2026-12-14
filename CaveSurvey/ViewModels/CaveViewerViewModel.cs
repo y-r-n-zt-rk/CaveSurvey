@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.Services;
+using System.Xml.Linq;
 
 namespace CaveSurvey.ViewModels;
 
@@ -341,6 +342,51 @@ public partial class CaveViewerViewModel : ObservableObject
             _initialSessionSnapshot;
 
         UpdateEditorStatus();
+    }
+    
+    public async Task<CaveProjection> SaveProjectionAsync(
+        string svgContent)
+    {
+        if (!CanEditProjection ||
+            _project == null ||
+            _projectionSession == null)
+        {
+            throw new InvalidOperationException(
+                "The projection session is not initialized.");
+        }
+
+        if (string.IsNullOrWhiteSpace(svgContent))
+        {
+            throw new InvalidOperationException(
+                "The projection is empty.");
+        }
+
+        var document = XDocument.Parse(svgContent);
+
+        XNamespace svgNamespace =
+            "http://www.w3.org/2000/svg";
+
+        if (document.Root?.Name != svgNamespace + "svg")
+        {
+            throw new InvalidOperationException(
+                "Invalid SVG document.");
+        }
+
+        bool hasGeometry = document
+            .Descendants()
+            .Any(element =>
+                element.Name == svgNamespace + "path" ||
+                element.Name == svgNamespace + "circle");
+
+        if (!hasGeometry)
+        {
+            throw new InvalidOperationException(
+                "The projection contains no geometry.");
+        }
+
+        return await _database.SaveProjectionAsync(
+            _project.Id,
+            svgContent);
     }
     
     public void EditProjection(CaveEditRequest request)
