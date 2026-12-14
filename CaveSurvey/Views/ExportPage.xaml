@@ -41,18 +41,134 @@
 
             <!-- OBJ export -->
 
-            <VerticalStackLayout Spacing="10">
+<VerticalStackLayout Spacing="10">
 
-                <Label Text="3D cave model"/>
+    <Label Text="3D cave model"/>
 
-                <Label
-                    Text="Export the polygonal cave walls."/>
+    <Label
+        Text="Export selected geometry using approved cave corrections."/>
 
-                <Button
-                    Text="Export OBJ (.obj)"
-                    IsEnabled="False"/>
+    <Label Text="Include geometry:"/>
 
-            </VerticalStackLayout>
+    <Grid
+        ColumnDefinitions="Auto,*"
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+        ColumnSpacing="8">
+
+        <CheckBox
+            Grid.Row="0"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeWalls}"/>
+
+        <Label
+            Grid.Row="0"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="Cave walls"/>
+
+        <CheckBox
+            Grid.Row="1"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeWireframe}"/>
+
+        <Label
+            Grid.Row="1"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="Wireframe"/>
+
+        <CheckBox
+            Grid.Row="2"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeStations}"/>
+
+        <Label
+            Grid.Row="2"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="Survey stations"/>
+
+        <CheckBox
+            Grid.Row="3"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeCenterline}"/>
+
+        <Label
+            Grid.Row="3"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="Survey centerline"/>
+
+        <CheckBox
+            Grid.Row="4"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeWallShotVectors}"/>
+
+        <Label
+            Grid.Row="4"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="Wall-shot vectors"/>
+
+        <CheckBox
+            Grid.Row="5"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeWallShotEndpoints}"/>
+
+        <Label
+            Grid.Row="5"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="Wall-shot endpoints"/>
+
+        <CheckBox
+            Grid.Row="6"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeLrudVectors}"/>
+
+        <Label
+            Grid.Row="6"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="LRUD vectors"/>
+
+        <CheckBox
+            Grid.Row="7"
+            Grid.Column="0"
+            IsChecked="{Binding IncludeLrudEndpoints}"/>
+
+        <Label
+            Grid.Row="7"
+            Grid.Column="1"
+            VerticalOptions="Center"
+            Text="LRUD endpoints"/>
+
+    </Grid>
+
+    <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="10">
+
+        <Button
+            Grid.Column="0"
+            Style="{StaticResource NormalBut}"
+            Text="Select all"
+            Command="{Binding SelectAllObjCommand}"/>
+
+        <Button
+            Grid.Column="1"
+            Style="{StaticResource NormalBut}"
+            Text="Clear all"
+            Command="{Binding ClearAllObjCommand}"/>
+
+    </Grid>
+
+    <Button
+        Text="Export OBJ (.obj)"
+        Command="{Binding ExportObjCommand}"
+        IsEnabled="{Binding CanExportObj}"/>
+
+</VerticalStackLayout>
 
             <!-- SVG export -->
 
