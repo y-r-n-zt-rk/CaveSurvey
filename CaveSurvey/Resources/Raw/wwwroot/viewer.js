@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {OrbitControls} from "./three/OrbitControls.js";
+import {generateProjectionSvg} from "./projection.js";
 
 const status = document.getElementById("status");
 
@@ -2565,21 +2566,88 @@ document.getElementById(
     exitProjectionCapture
 );
 
+function previewProjectionSvg(svg) {
+
+    const overlay = document.createElement("div");
+
+    overlay.id = "svgPreviewOverlay";
+
+    const panel = document.createElement("div");
+
+    panel.id = "svgPreviewPanel";
+
+    const title = document.createElement("strong");
+
+    title.textContent = "Projection preview";
+
+    const image = document.createElement("img");
+
+    const blob = new Blob(
+        [svg],
+        { type: "image/svg+xml" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    image.src = url;
+
+    image.alt = "Cave projection";
+
+    const closeButton =
+        document.createElement("button");
+
+    closeButton.textContent = "Close";
+
+    closeButton.addEventListener("click", () => {
+
+        URL.revokeObjectURL(url);
+
+        overlay.remove();
+    });
+
+    panel.appendChild(title);
+
+    panel.appendChild(image);
+
+    panel.appendChild(closeButton);
+
+    overlay.appendChild(panel);
+
+    document.body.appendChild(overlay);
+}
+
 document.getElementById(
     "snapProjection"
 ).addEventListener("click", () => {
 
-    if (!isProjectionCapture) {
+    if (!isProjectionCapture ||
+        !currentData) {
+
         return;
     }
 
-    console.log(
-        "Projection captured",
-        projectionCamera.position.toArray()
-    );
+    try {
 
-    projectionViewStatus.textContent +=
-        " · Captured";
+        const svg = generateProjectionSvg(
+
+            currentData.wallMesh,
+
+            projectionCamera,
+
+            currentData.anchors ?? []
+        );
+
+        console.log(svg);
+
+        previewProjectionSvg(svg);
+
+    } catch (error) {
+
+        alert(
+            "Projection error:\n" +
+            error.message
+        );
+    }
 });
 
 // Receive geometry from C#.
