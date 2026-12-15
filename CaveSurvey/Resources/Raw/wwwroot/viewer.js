@@ -2871,16 +2871,13 @@ function enterProjectionCapture() {
 
     document.getElementById(
         "resetCamera"
-    ).disabled = true;
+    ).hidden = true;
 
     // Disable normal geometry controls.
 
-    document.querySelectorAll(
-        "#controls input"
-    ).forEach(input => {
-
-        input.disabled = true;
-    });
+    document.getElementById(
+        "visibilityControls"
+    ).style.display = "none";
 
     // Display cave walls and anchor endpoints.
 
@@ -2973,14 +2970,11 @@ function exitProjectionCapture() {
 
     document.getElementById(
         "resetCamera"
-    ).disabled = false;
+    ).hidden = true;
 
-    document.querySelectorAll(
-        "#controls input"
-    ).forEach(input => {
-
-        input.disabled = false;
-    });
+    document.getElementById(
+        "visibilityControls"
+    ).style.display = "";
 
     setControlAvailable("showLrud", false);
 

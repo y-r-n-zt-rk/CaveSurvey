@@ -19,13 +19,16 @@ public partial class DashboardViewModel : ObservableObject
         = new();
 
     [ObservableProperty]
-    private string stationCount = "—";
+    private string stationCount = "-";
+    
+    [ObservableProperty]
+    private string anchorCount = "-";
 
     [ObservableProperty]
-    private string totalLength = "—";
+    private string totalLength = "-";
 
     [ObservableProperty]
-    private string depth = "—";
+    private string depth = "-";
 
     [ObservableProperty]
     private bool hasSurveyData;
@@ -116,6 +119,8 @@ public partial class DashboardViewModel : ObservableObject
 
         StationCount = "—";
 
+        AnchorCount = "—";
+
         TotalLength = "—";
 
         Depth = "—";
@@ -129,18 +134,37 @@ public partial class DashboardViewModel : ObservableObject
 
         try
         {
-            var shots = await _database.GetSurveyShotsAsync(
-                project.Id);
+            var shots =
+                await _database.GetSurveyShotsAsync(
+                    project.Id);
+
+            var approvedSrtChanges =
+                await _database.GetSrtChangesAsync(
+                    project.Id,
+                    false);
 
             var statistics =
                 SurveyStatisticsService.Calculate(shots);
+
+            var deletedAnchorIds =
+                approvedSrtChanges.DeletedAnchorPoints
+                    .Select(a => a.SurveyShotId)
+                    .ToHashSet();
+
+            int approvedAnchorCount =
+                shots.Count(s =>
+                    s.IsAnchorPoint &&
+                    !deletedAnchorIds.Contains(s.Id))
+                +
+                approvedSrtChanges.AddedAnchorPoints.Count;
 
             // Ignore outdated requests.
 
             if (requestId != _statisticsRequestId)
                 return;
 
-            HasSurveyData = statistics.HasSurveyData;
+            HasSurveyData =
+                statistics.HasSurveyData;
 
             CanGenerateGeometry =
                 statistics.CanGenerateGeometry;
@@ -150,6 +174,9 @@ public partial class DashboardViewModel : ObservableObject
 
             StationCount =
                 statistics.StationCount.ToString();
+
+            AnchorCount =
+                approvedAnchorCount.ToString();
 
             TotalLength =
                 $"{statistics.TotalLength:0.##} m";

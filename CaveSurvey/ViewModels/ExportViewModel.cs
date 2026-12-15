@@ -161,8 +161,9 @@ public partial class ExportViewModel : ObservableObject
 
         try
         {
-            var shots = await _database.GetSurveyShotsAsync(
-                _project.Id);
+            var shots =
+                await _effectiveSurveyService
+                    .GetApprovedShotsAsync(_project.Id);
 
             if (shots.Count == 0)
             {

@@ -1150,6 +1150,41 @@ public partial class CaveViewerViewModel : ObservableObject
         UpdateSessionChanges();
     }
     
+    private async Task DeleteSavedDraftAsync()
+    {
+        if (_project == null ||
+            !CanSaveEditorChanges ||
+            !HasSavedDraft ||
+            HasUnsavedChanges)
+        {
+            throw new InvalidOperationException(
+                "The saved draft cannot be deleted.");
+        }
+
+        if (CanEditCave)
+        {
+            await _database.DeleteCaveDraftAsync(
+                _project.Id);
+
+            _sessionCorrections = null;
+        }
+        else if (CanEditAnchors)
+        {
+            await _database.DeleteSrtDraftAsync(
+                _project.Id);
+
+            _srtSessionChanges = null;
+        }
+
+        HasSavedDraft = false;
+
+        HasUnsavedChanges = false;
+
+        _initialSessionSnapshot = null;
+
+        UpdateEditorStatus();
+    }
+    
     private async Task SaveEditorChangesAsync(bool isDraft)
     {
         if (!CanSaveEditorChanges || _project == null)
@@ -1232,86 +1267,107 @@ public partial class CaveViewerViewModel : ObservableObject
     }
 
     public async Task RequestBackAsync()
+{
+    if (IsBusy || _isLeaving)
+        return;
+
+    _isLeaving = true;
+
+    try
     {
-        if (IsBusy || _isLeaving)
-            return;
-
-        _isLeaving = true;
-
-        try
+        if (CanSaveEditorChanges &&
+            (HasUnsavedChanges || HasSavedDraft))
         {
-            if (CanSaveEditorChanges &&
-                (HasUnsavedChanges || HasSavedDraft))
+            var page = Shell.Current;
+
+            string choice;
+
+            if (HasUnsavedChanges)
             {
-                var page = Shell.Current;
-
-                string choice;
-
-                if (HasUnsavedChanges)
-                {
-                    choice = await page.DisplayActionSheetAsync(
+                choice =
+                    await page.DisplayActionSheetAsync(
                         "Unsaved changes",
                         "Cancel",
                         "Discard changes",
                         "Apply changes to project",
                         "Save changes in editor");
-                }
-                else
-                {
-                    choice = await page.DisplayActionSheetAsync(
+            }
+            else
+            {
+                choice =
+                    await page.DisplayActionSheetAsync(
                         "Saved draft",
                         "Cancel",
-                        null,
+                        "Delete draft completely",
                         "Apply changes to project",
                         "Keep draft and exit");
-                }
-
-                switch (choice)
-                {
-                    case "Apply changes to project":
-
-                        IsBusy = true;
-
-                        await SaveEditorChangesAsync(false);
-
-                        break;
-
-                    case "Save changes in editor":
-
-                        IsBusy = true;
-
-                        await SaveEditorChangesAsync(true);
-
-                        break;
-
-                    case "Discard changes":
-
-                        break;
-
-                    case "Keep draft and exit":
-
-                        break;
-
-                    default:
-
-                        return;
-                }
             }
 
-            await Shell.Current.GoToAsync("..");
-        }
-        catch (Exception ex)
-        {
-            await Shell.Current.DisplayAlertAsync(
-                "Editor error",
-                ex.Message,
-                "OK");
-        }
-        finally
-        {
-            IsBusy = false;
+            switch (choice)
+            {
+                case "Apply changes to project":
 
-            _isLeaving = false;
+                    IsBusy = true;
+
+                    await SaveEditorChangesAsync(false);
+
+                    break;
+
+                case "Save changes in editor":
+
+                    IsBusy = true;
+
+                    await SaveEditorChangesAsync(true);
+
+                    break;
+
+                case "Discard changes":
+
+                    break;
+
+                case "Keep draft and exit":
+
+                    break;
+
+                case "Delete draft completely":
+
+                    bool confirmed =
+                        await page.DisplayAlertAsync(
+                            "Delete saved draft",
+                            "Permanently delete this saved draft? " +
+                            "Previously approved changes will be kept.",
+                            "Delete",
+                            "Cancel");
+
+                    if (!confirmed)
+                        return;
+
+                    IsBusy = true;
+
+                    await DeleteSavedDraftAsync();
+
+                    break;
+
+                default:
+
+                    return;
+            }
         }
+
+        await Shell.Current.GoToAsync("..");
     }
+    catch (Exception ex)
+    {
+        await Shell.Current.DisplayAlertAsync(
+            "Editor error",
+            ex.Message,
+            "OK");
+    }
+    finally
+    {
+        IsBusy = false;
+
+        _isLeaving = false;
+    }
+}
 }

@@ -355,6 +355,36 @@ public class CaveSurveyDatabase
             hasDraft);
     }
     
+    public async Task DeleteCaveDraftAsync(
+        int projectId)
+    {
+        await Init();
+
+        await _database!.RunInTransactionAsync(
+            connection =>
+            {
+                connection.Execute(
+                    @"DELETE FROM SurveyCorrection
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
+                    projectId);
+
+                connection.Execute(
+                    @"DELETE FROM AddedWallShot
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
+                    projectId);
+
+                connection.InsertOrReplace(
+                    new CaveEditState
+                    {
+                        ProjectId = projectId,
+
+                        HasDraft = false
+                    });
+            });
+    }
+    
     public async Task SaveCaveCorrectionsAsync(
     int projectId,
     CaveCorrections changes,
@@ -626,6 +656,36 @@ public class CaveSurveyDatabase
         return await GetSrtChangesAsync(
             projectId,
             hasDraft);
+    }
+    
+    public async Task DeleteSrtDraftAsync(
+        int projectId)
+    {
+        await Init();
+
+        await _database!.RunInTransactionAsync(
+            connection =>
+            {
+                connection.Execute(
+                    @"DELETE FROM AddedAnchorPoint
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
+                    projectId);
+
+                connection.Execute(
+                    @"DELETE FROM DeletedAnchorPoint
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
+                    projectId);
+
+                connection.InsertOrReplace(
+                    new SrtEditState
+                    {
+                        ProjectId = projectId,
+
+                        HasDraft = false
+                    });
+            });
     }
     
     public async Task SaveSrtChangesAsync(

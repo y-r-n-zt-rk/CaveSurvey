@@ -152,13 +152,11 @@ function unionPolygons(polygons) {
     return batches[0];
 }
 
-function extractExteriorContours(multiPolygon) {
+function extractContours(multiPolygon) {
 
     return multiPolygon
 
-        .filter(polygon => polygon.length > 0)
-
-        .map(polygon => polygon[0])
+        .flatMap(polygon => polygon)
 
         .filter(ring => ring.length >= 4);
 }
@@ -388,7 +386,7 @@ export function generateProjectionSvg(
     const union = unionPolygons(triangles);
 
     const contours =
-        extractExteriorContours(union);
+        extractContours(union);
 
     const projectedAnchors =
         projectAnchors(anchors, camera);
