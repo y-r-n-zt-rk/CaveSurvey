@@ -138,6 +138,8 @@ let selectedObject = null;
 
 const raycaster = new THREE.Raycaster();
 
+const anchorRaycaster = new THREE.Raycaster();
+
 const pointer = new THREE.Vector2();
 
 raycaster.params.Line.threshold = 0.08;
@@ -214,6 +216,30 @@ const wallShotNotesField =
 
 const wallShotNotes =
     document.getElementById("wallShotNotes");
+
+const addAnchorPoint =
+    document.getElementById("addAnchorPoint");
+
+const deleteAnchorPoint =
+    document.getElementById("deleteAnchorPoint");
+
+const anchorEditor =
+    document.getElementById("anchorEditor");
+
+const anchorPointName =
+    document.getElementById("anchorPointName");
+
+const anchorCompass =
+    document.getElementById("anchorCompass");
+
+const anchorInclination =
+    document.getElementById("anchorInclination");
+
+const anchorNotes =
+    document.getElementById("anchorNotes");
+
+const anchorEditorError =
+    document.getElementById("anchorEditorError");
 
 const projectionControls =
     document.getElementById("projectionControls");
@@ -332,6 +358,118 @@ const endpointGeometry = new THREE.SphereGeometry(0.04, 8, 8);
 // Convert station coordinates.
 function position(station) {
     return new THREE.Vector3(station.x, station.y, station.z);
+}
+
+function getAnchorDirection(compass, inclination) {
+
+    const c = THREE.MathUtils.degToRad(compass);
+
+    const i = THREE.MathUtils.degToRad(inclination);
+
+    return new THREE.Vector3(
+
+        Math.cos(i) * Math.sin(c),
+
+        Math.sin(i),
+
+        -Math.cos(i) * Math.cos(c)
+
+    ).normalize();
+}
+
+function calculateAnchorIntersection(
+    stationName,
+    compass,
+    inclination
+) {
+
+    if (!currentData) {
+        throw new Error("Survey geometry is not loaded.");
+    }
+
+    if (
+        !Number.isFinite(compass) ||
+        compass < 0 ||
+        compass > 360
+    ) {
+        throw new Error(
+            "Compass must be between 0 and 360 degrees."
+        );
+    }
+
+    if (
+        !Number.isFinite(inclination) ||
+        inclination < -90 ||
+        inclination > 90
+    ) {
+        throw new Error(
+            "Inclination must be between -90 and 90 degrees."
+        );
+    }
+
+    const station = currentData.stations.find(s =>
+        s.name === stationName &&
+        !s.isWallShot
+    );
+
+    if (!station) {
+        throw new Error("Parent station was not found.");
+    }
+
+    if (wallGroup.children.length === 0) {
+        throw new Error("No cave wall mesh is available.");
+    }
+
+    const origin = position(station);
+
+    const direction = getAnchorDirection(
+        compass,
+        inclination
+    );
+
+    // Ensure mesh world coordinates are current.
+
+    wallGroup.updateWorldMatrix(true, true);
+
+    anchorRaycaster.set(origin, direction);
+
+    // Ignore intersections at the ray origin.
+
+    anchorRaycaster.near = 0.000001;
+
+    anchorRaycaster.far = Infinity;
+
+    const intersections =
+        anchorRaycaster.intersectObjects(
+            wallGroup.children,
+            false
+        );
+
+    const hit = intersections.find(intersection =>
+        Number.isFinite(intersection.distance) &&
+        intersection.distance > 0.000001
+    );
+
+    if (!hit) {
+        return null;
+    }
+
+    return {
+
+        stationName: station.name,
+
+        compass: compass,
+
+        inclination: inclination,
+
+        distance: hit.distance * 100,
+
+        x: hit.point.x,
+
+        y: hit.point.y,
+
+        z: hit.point.z
+    };
 }
 
 // Remove previously rendered objects.
@@ -722,6 +860,14 @@ function clearSelection() {
 
     deleteWallShot.hidden = true;
 
+    addAnchorPoint.hidden = true;
+
+    deleteAnchorPoint.hidden = true;
+
+    anchorEditor.hidden = true;
+
+    anchorEditorError.textContent = "";
+
     wallShotNameField.hidden = true;
 
     wallShotNotesField.hidden = true;
@@ -882,6 +1028,10 @@ function selectObject(selection) {
 
             addWallShot.hidden = !permissions.canEditCave;
 
+            addAnchorPoint.hidden =
+                !permissions.canEditAnchors ||
+                data.isWallShot;
+
             break;
         }
 
@@ -957,6 +1107,9 @@ function selectObject(selection) {
                 formatNumber(data.inclination) + "°\n\n" +
 
                 "Notes: " + (data.notes || "—");
+
+            deleteAnchorPoint.hidden =
+                !permissions.canEditAnchors;
 
             break;
         }
@@ -1595,6 +1748,28 @@ deleteWallShot.addEventListener(
     requestDeleteWallShot
 );
 
+addAnchorPoint.addEventListener(
+    "click",
+    openAnchorEditor
+);
+
+deleteAnchorPoint.addEventListener(
+    "click",
+    requestAnchorDeletion
+);
+
+document.getElementById("confirmAnchor")
+    .addEventListener(
+        "click",
+        confirmAnchorCreation
+    );
+
+document.getElementById("cancelAnchor")
+    .addEventListener(
+        "click",
+        closeAnchorEditor
+    );
+
 const wallShotInputs = [
     wallShotName,
     wallShotDistance,
@@ -1673,6 +1848,236 @@ opacitySlider.addEventListener("input", () => {
 function setWallOpacity(value) {
     opacitySlider.value = value;
     opacitySlider.dispatchEvent(new Event("input"));
+}
+
+//anchor edit funcs
+
+function suggestAnchorPointName(stationName) {
+
+    const usedNames = new Set([
+
+        ...(currentData.stations ?? [])
+            .map(s => s.name.toLowerCase()),
+
+        ...(currentData.anchors ?? [])
+            .map(a => a.name.toLowerCase())
+    ]);
+
+    const baseName = stationName + "ap";
+
+    let name = baseName;
+
+    let suffix = 2;
+
+    while (usedNames.has(name.toLowerCase())) {
+
+        name = baseName + suffix;
+
+        suffix++;
+    }
+
+    return name;
+}
+
+function openAnchorEditor() {
+
+    if (
+        !permissions.canEditAnchors ||
+        selectedObject?.type !== "station" ||
+        selectedObject.data.isWallShot
+    ) {
+        return;
+    }
+
+    const stationName = selectedObject.data.name;
+
+    anchorPointName.value =
+        suggestAnchorPointName(stationName);
+
+    anchorCompass.value = "";
+
+    anchorInclination.value = "";
+
+    anchorNotes.value = "";
+
+    anchorEditorError.textContent = "";
+
+    selectionTitle.textContent =
+        "Add anchor point at " + stationName;
+
+    selectionDetails.hidden = true;
+
+    addAnchorPoint.hidden = true;
+
+    document.getElementById("clearSelection").hidden = true;
+
+    anchorEditor.hidden = false;
+
+    anchorCompass.focus();
+}
+
+function closeAnchorEditor() {
+
+    anchorEditor.hidden = true;
+
+    anchorEditorError.textContent = "";
+
+    if (selectedObject) {
+
+        selectObject(selectedObject);
+
+    } else {
+
+        clearSelection();
+    }
+}
+
+function confirmAnchorCreation() {
+
+    if (
+        !permissions.canEditAnchors ||
+        selectedObject?.type !== "station" ||
+        selectedObject.data.isWallShot
+    ) {
+        return;
+    }
+
+    anchorEditorError.textContent = "";
+
+    const name = anchorPointName.value.trim();
+
+    if (!name) {
+
+        anchorEditorError.textContent =
+            "Enter an anchor point name.";
+
+        return;
+    }
+
+    if (!name.toLowerCase().includes("ap")) {
+
+        anchorEditorError.textContent =
+            "Anchor point names must contain 'ap'.";
+
+        return;
+    }
+
+    if (name.toLowerCase().includes("ws")) {
+
+        anchorEditorError.textContent =
+            "Anchor point names must not contain 'ws'.";
+
+        return;
+    }
+
+    const nameExists = [
+
+        ...(currentData.stations ?? []),
+
+        ...(currentData.anchors ?? [])
+
+    ].some(item =>
+        item.name.toLowerCase() === name.toLowerCase()
+    );
+
+    if (nameExists) {
+
+        anchorEditorError.textContent =
+            "This name already exists.";
+
+        return;
+    }
+
+    if (
+        anchorCompass.value.trim() === "" ||
+        anchorInclination.value.trim() === ""
+    ) {
+
+        anchorEditorError.textContent =
+            "Enter compass and inclination.";
+
+        return;
+    }
+
+    const compass = Number(anchorCompass.value);
+
+    const inclination = Number(anchorInclination.value);
+
+    try {
+
+        const result = calculateAnchorIntersection(
+
+            selectedObject.data.name,
+
+            compass,
+
+            inclination
+        );
+
+        if (!result) {
+
+            anchorEditorError.textContent =
+                "No wall intersection found in this direction.";
+
+            return;
+        }
+
+        const request = {
+
+            action: "addAnchorPoint",
+
+            stationName: selectedObject.data.name,
+
+            anchorPointName: name,
+
+            distance: result.distance,
+
+            compass: compass,
+
+            inclination: inclination,
+
+            notes: anchorNotes.value.trim()
+        };
+
+        window.HybridWebView.SendRawMessage(
+            JSON.stringify(request)
+        );
+
+        closeAnchorEditor();
+
+    } catch (error) {
+
+        anchorEditorError.textContent =
+            error.message;
+    }
+}
+
+function requestAnchorDeletion() {
+
+    if (
+        !permissions.canEditAnchors ||
+        selectedObject?.type !== "anchor"
+    ) {
+        return;
+    }
+
+    const request = {
+
+        action: "deleteAnchorPoint",
+
+        anchorPointName: selectedObject.data.name
+    };
+
+    try {
+
+        window.HybridWebView.SendRawMessage(
+            JSON.stringify(request)
+        );
+
+    } catch (error) {
+
+        alert(error.message);
+    }
 }
 
 function configureViewer(mode, editPermissions) {

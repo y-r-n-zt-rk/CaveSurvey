@@ -321,3 +321,42 @@ canvas {
 
     cursor: pointer;
 }
+
+#addAnchorPoint,
+#deleteAnchorPoint {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#anchorEditor label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+#anchorEditor input,
+#anchorEditor textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    margin-bottom: 8px;
+}
+
+#anchorEditor textarea {
+    resize: vertical;
+}
+
+#anchorEditor button {
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+#anchorEditorInfo {
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+#anchorEditorError {
+    color: #ee6666;
+    font-size: 12px;
+    margin-bottom: 6px;
+}

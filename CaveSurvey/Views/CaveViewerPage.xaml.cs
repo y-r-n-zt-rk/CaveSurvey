@@ -111,6 +111,7 @@ public partial class CaveViewerPage :
                 _viewModel.IsBusy ||
                 _viewModel.IsLeaving ||
                 (!_viewModel.CanEditCave &&
+                 !_viewModel.CanEditAnchors &&
                  !_viewModel.CanEditProjection))
             {
                 return;
@@ -133,6 +134,53 @@ public partial class CaveViewerPage :
                 if (request == null)
                     return;
 
+                if (_viewModel.CanEditAnchors)
+                {
+                    switch (request.Action)
+                    {
+                        case "addAnchorPoint":
+
+                            _viewModel.AddAnchorPoint(
+                                request.StationName,
+                                request.AnchorPointName,
+                                request.Distance,
+                                request.Compass,
+                                request.Inclination,
+                                request.Notes);
+
+                            break;
+
+                        case "deleteAnchorPoint":
+
+                            bool confirmed = await DisplayAlertAsync(
+                                "Delete anchor point",
+                                $"Delete anchor point {request.AnchorPointName}?",
+                                "Delete",
+                                "Cancel");
+
+                            if (!confirmed)
+                                return;
+
+                            _viewModel.DeleteAnchorPoint(
+                                request.AnchorPointName);
+
+                            break;
+
+                        default:
+                            return;
+                    }
+
+                    string anchorJson =
+                        await _viewModel.LoadGeometryAsync();
+
+                    if (_isAppearing)
+                    {
+                        Viewer.SendRawMessage(anchorJson);
+                    }
+
+                    return;
+                }
+                
                 if (_viewModel.CanEditProjection)
                 {
                     if (request.Action == "saveProjection")

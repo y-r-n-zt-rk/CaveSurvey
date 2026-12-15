@@ -185,6 +185,67 @@
         Delete
     </button>
 
+    <button id="addAnchorPoint" hidden>
+        Add anchor point
+    </button>
+
+    <button id="deleteAnchorPoint" hidden>
+        Delete
+    </button>
+
+    <div id="anchorEditor" hidden>
+
+        <label for="anchorPointName">
+            Name
+        </label>
+
+        <input id="anchorPointName"
+               type="text"
+               placeholder="Station name + ap">
+
+        <label for="anchorCompass">
+            Compass (°)
+        </label>
+
+        <input id="anchorCompass"
+               type="number"
+               min="0"
+               max="360"
+               step="any">
+
+        <label for="anchorInclination">
+            Inclination (°)
+        </label>
+
+        <input id="anchorInclination"
+               type="number"
+               min="-90"
+               max="90"
+               step="any">
+
+        <label for="anchorNotes">
+            Notes
+        </label>
+
+        <textarea id="anchorNotes"
+                  rows="3"></textarea>
+
+        <div id="anchorEditorInfo">
+            Distance is calculated automatically.
+        </div>
+
+        <div id="anchorEditorError"></div>
+
+        <button id="confirmAnchor">
+            Confirm
+        </button>
+
+        <button id="cancelAnchor">
+            Cancel
+        </button>
+
+    </div>
+
     <div id="lrudEditor" hidden>
 
         <label for="lrudDistance">

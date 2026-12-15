@@ -48,6 +48,9 @@ public partial class CaveViewerViewModel : ObservableObject
     public bool CanEditAnchors =>
         Mode == ViewerMode.SrtEditor;
     
+    public bool CanSaveEditorChanges =>
+        CanEditCave || CanEditAnchors;
+    
     public bool CanEditProjection =>
         Mode == ViewerMode.MapProjection;
 
@@ -155,9 +158,22 @@ public partial class CaveViewerViewModel : ObservableObject
                     await _effectiveSurveyService
                         .GetSrtBaseShotsAsync(project.Id);
 
-                _srtSessionChanges ??=
-                    await _database.GetSrtEditorChangesAsync(
-                        project.Id);
+                if (_srtSessionChanges == null)
+                {
+                    HasSavedDraft =
+                        await _database.HasSrtDraftAsync(
+                            project.Id);
+
+                    _srtSessionChanges =
+                        await _database.GetSrtChangesAsync(
+                            project.Id,
+                            HasSavedDraft);
+
+                    _initialSessionSnapshot =
+                        CreateSessionSnapshot();
+
+                    UpdateEditorStatus();
+                }
 
                 shots = SrtCorrectionService.ApplyChanges(
                     _srtBaseShots,
@@ -292,8 +308,50 @@ public partial class CaveViewerViewModel : ObservableObject
         }
     }
     
+    private string CreateSrtSessionSnapshot()
+    {
+        if (_srtSessionChanges == null)
+            return "";
+
+        var snapshot = new
+        {
+            AddedAnchorPoints =
+                _srtSessionChanges.AddedAnchorPoints
+                    .OrderBy(a => a.AnchorPointKey)
+                    .Select(a => new
+                    {
+                        a.AnchorPointKey,
+
+                        a.ParentSurveyShotId,
+
+                        a.Name,
+
+                        a.Distance,
+                        a.Compass,
+                        a.Inclination,
+
+                        a.Notes
+                    })
+                    .ToList(),
+
+            DeletedAnchorPoints =
+                _srtSessionChanges.DeletedAnchorPoints
+                    .OrderBy(a => a.SurveyShotId)
+                    .Select(a => new
+                    {
+                        a.SurveyShotId
+                    })
+                    .ToList()
+        };
+
+        return JsonSerializer.Serialize(snapshot);
+    }
+    
     private string CreateSessionSnapshot()
     {
+        if (CanEditAnchors)
+            return CreateSrtSessionSnapshot();
+        
         if (_sessionCorrections == null)
             return "";
 
@@ -342,7 +400,7 @@ public partial class CaveViewerViewModel : ObservableObject
     
     private void UpdateEditorStatus()
     {
-        if (!CanEditCave)
+        if (!CanSaveEditorChanges)
         {
             EditorStatus = "";
 
@@ -922,35 +980,242 @@ public partial class CaveViewerViewModel : ObservableObject
         UpdateSessionChanges();
     }
     
+    public void AddAnchorPoint(
+    string stationName,
+    string anchorPointName,
+    double distance,
+    double compass,
+    double inclination,
+    string notes)
+{
+    if (!CanEditAnchors)
+    {
+        throw new InvalidOperationException(
+            "Anchor editing is not available in this viewer.");
+    }
+
+    if (_srtBaseShots == null ||
+        _srtSessionChanges == null)
+    {
+        throw new InvalidOperationException(
+            "The SRT editing session is not initialized.");
+    }
+
+    ValidateWallShotMeasurements(
+        distance,
+        compass,
+        inclination);
+
+    if (distance <= 0)
+    {
+        throw new InvalidOperationException(
+            "Anchor distance must be greater than zero.");
+    }
+
+    var parent = _srtBaseShots.FirstOrDefault(s =>
+        s.IsRegularStation &&
+        s.To == stationName);
+
+    if (parent == null)
+    {
+        throw new InvalidOperationException(
+            "Parent station was not found.");
+    }
+
+    anchorPointName = anchorPointName.Trim();
+
+    if (string.IsNullOrWhiteSpace(anchorPointName))
+    {
+        throw new InvalidOperationException(
+            "Enter an anchor point name.");
+    }
+
+    if (!anchorPointName.Contains(
+            "ap",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Anchor point names must contain 'ap'.");
+    }
+
+    if (anchorPointName.Contains(
+            "ws",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Anchor point names must not contain 'ws'.");
+    }
+
+    bool originalNameExists =
+        _srtBaseShots.Any(s =>
+            string.Equals(
+                s.To,
+                anchorPointName,
+                StringComparison.OrdinalIgnoreCase));
+
+    bool addedNameExists =
+        _srtSessionChanges.AddedAnchorPoints.Any(a =>
+            string.Equals(
+                a.Name,
+                anchorPointName,
+                StringComparison.OrdinalIgnoreCase));
+
+    if (originalNameExists || addedNameExists)
+    {
+        throw new InvalidOperationException(
+            "This station or anchor point name already exists.");
+    }
+
+    var added = new AddedAnchorPoint
+    {
+        ProjectId = parent.ProjectId,
+
+        ParentSurveyShotId = parent.Id,
+
+        AnchorPointKey = Guid.NewGuid().ToString("N"),
+
+        Name = anchorPointName,
+
+        Distance = distance,
+
+        Compass = compass,
+
+        Inclination = inclination,
+
+        Notes = notes.Trim()
+    };
+
+    _srtSessionChanges.AddedAnchorPoints.Add(added);
+
+    UpdateSessionChanges();
+}
+    
+    public void DeleteAnchorPoint(string anchorPointName)
+    {
+        if (!CanEditAnchors)
+        {
+            throw new InvalidOperationException(
+                "Anchor editing is not available in this viewer.");
+        }
+
+        if (_srtBaseShots == null ||
+            _srtSessionChanges == null)
+        {
+            throw new InvalidOperationException(
+                "The SRT editing session is not initialized.");
+        }
+
+        // Editor-created anchor.
+
+        var added = _srtSessionChanges.AddedAnchorPoints
+            .FirstOrDefault(a => a.Name == anchorPointName);
+
+        if (added != null)
+        {
+            _srtSessionChanges.AddedAnchorPoints.Remove(added);
+
+            UpdateSessionChanges();
+
+            return;
+        }
+
+        // Imported anchor.
+
+        var original = _srtBaseShots.FirstOrDefault(s =>
+            s.IsAnchorPoint &&
+            s.To == anchorPointName);
+
+        if (original == null)
+        {
+            throw new InvalidOperationException(
+                "Anchor point was not found.");
+        }
+
+        bool alreadyDeleted =
+            _srtSessionChanges.DeletedAnchorPoints.Any(a =>
+                a.SurveyShotId == original.Id);
+
+        if (alreadyDeleted)
+            return;
+
+        var deleted = new DeletedAnchorPoint
+        {
+            ProjectId = original.ProjectId,
+
+            SurveyShotId = original.Id
+        };
+
+        _srtSessionChanges.DeletedAnchorPoints.Add(deleted);
+
+        UpdateSessionChanges();
+    }
+    
     private async Task SaveEditorChangesAsync(bool isDraft)
     {
-        if (!CanEditCave ||
-            _project == null ||
-            _originalShots == null ||
-            _sessionCorrections == null)
+        if (!CanSaveEditorChanges || _project == null)
         {
             throw new InvalidOperationException(
                 "The editing session is not initialized.");
         }
 
-        var effectiveShots =
-            CaveCorrectionService.ApplyCorrections(
-                _originalShots,
-                _sessionCorrections);
-
-        var statistics =
-            SurveyStatisticsService.Calculate(effectiveShots);
-
-        if (!statistics.CanGenerateGeometry)
+        if (CanEditCave)
         {
-            throw new InvalidOperationException(
-                "The corrected survey data is invalid.");
-        }
+            if (_originalShots == null ||
+                _sessionCorrections == null)
+            {
+                throw new InvalidOperationException(
+                    "The cave editing session is not initialized.");
+            }
 
-        await _database.SaveCaveCorrectionsAsync(
-            _project.Id,
-            _sessionCorrections,
-            isDraft);
+            var effectiveShots =
+                CaveCorrectionService.ApplyCorrections(
+                    _originalShots,
+                    _sessionCorrections);
+
+            var statistics =
+                SurveyStatisticsService.Calculate(
+                    effectiveShots);
+
+            if (!statistics.CanGenerateGeometry)
+            {
+                throw new InvalidOperationException(
+                    "The corrected survey data is invalid.");
+            }
+
+            await _database.SaveCaveCorrectionsAsync(
+                _project.Id,
+                _sessionCorrections,
+                isDraft);
+        }
+        else if (CanEditAnchors)
+        {
+            if (_srtBaseShots == null ||
+                _srtSessionChanges == null)
+            {
+                throw new InvalidOperationException(
+                    "The SRT editing session is not initialized.");
+            }
+
+            var effectiveShots =
+                SrtCorrectionService.ApplyChanges(
+                    _srtBaseShots,
+                    _srtSessionChanges);
+
+            var statistics =
+                SurveyStatisticsService.Calculate(
+                    effectiveShots);
+
+            if (!statistics.CanGenerateGeometry)
+            {
+                throw new InvalidOperationException(
+                    "The SRT survey data is invalid.");
+            }
+
+            await _database.SaveSrtChangesAsync(
+                _project.Id,
+                _srtSessionChanges,
+                isDraft);
+        }
 
         HasSavedDraft = isDraft;
 
@@ -975,7 +1240,7 @@ public partial class CaveViewerViewModel : ObservableObject
 
         try
         {
-            if (CanEditCave &&
+            if (CanSaveEditorChanges &&
                 (HasUnsavedChanges || HasSavedDraft))
             {
                 var page = Shell.Current;

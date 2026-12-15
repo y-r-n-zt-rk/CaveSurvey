@@ -29,7 +29,7 @@
                 
                 <Label
                     Text="{Binding EditorStatus}"
-                    IsVisible="{Binding CanEditCave}"
+                    IsVisible="{Binding CanSaveEditorChanges}"
                     FontSize="12"/>
 
             </VerticalStackLayout>
