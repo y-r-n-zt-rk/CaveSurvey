@@ -8,6 +8,12 @@ public class CaveSurveyDatabase
     private SQLiteAsyncConnection? _database;
 
     private readonly SemaphoreSlim _initLock = new(1, 1);
+    
+    public static CaveSurveyDatabase Instance { get; } = new();
+
+    private CaveSurveyDatabase()
+    {
+    }
 
     // Database initialization
 

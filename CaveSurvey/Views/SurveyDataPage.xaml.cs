@@ -15,7 +15,7 @@ public partial class SurveyDataPage :
     {
         InitializeComponent();
 
-        var database = new CaveSurveyDatabase();
+        var database = CaveSurveyDatabase.Instance;
 
         _viewModel = new SurveyDataViewModel(database);
 

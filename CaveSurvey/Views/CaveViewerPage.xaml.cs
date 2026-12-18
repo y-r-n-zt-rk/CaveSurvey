@@ -25,7 +25,7 @@ public partial class CaveViewerPage :
     {
         InitializeComponent();
 
-        var database = new CaveSurveyDatabase();
+        var database = CaveSurveyDatabase.Instance;
 
         _viewModel = new CaveViewerViewModel(database);
 

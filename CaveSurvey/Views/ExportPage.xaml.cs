@@ -13,7 +13,7 @@ public partial class ExportPage :
     {
         InitializeComponent();
 
-        var database = new CaveSurveyDatabase();
+        var database = CaveSurveyDatabase.Instance;
 
         _viewModel = new ExportViewModel(database);
 

@@ -13,7 +13,7 @@ public partial class ProjectDetailsPage :
     {
         InitializeComponent();
 
-        var database = new CaveSurveyDatabase();
+        var database = CaveSurveyDatabase.Instance;
 
         _viewModel =
             new ProjectDetailsViewModel(database);

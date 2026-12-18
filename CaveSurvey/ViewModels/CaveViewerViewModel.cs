@@ -94,6 +94,8 @@ public partial class CaveViewerViewModel : ObservableObject
         EditorStatus = "";
 
         Mode = mode;
+        
+        OnPropertyChanged(nameof(CanSaveEditorChanges));
 
         ProjectName = project.Name;
 

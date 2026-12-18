@@ -14,7 +14,7 @@ public partial class DashboardPage :
     {
         InitializeComponent();
 
-        var database = new CaveSurveyDatabase();
+        var database = CaveSurveyDatabase.Instance;
 
         _viewModel = new DashboardViewModel(database);
 
