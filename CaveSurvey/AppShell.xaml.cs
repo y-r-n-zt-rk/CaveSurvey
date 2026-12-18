@@ -9,10 +9,6 @@ public partial class AppShell : Shell
         InitializeComponent();
 
         Routing.RegisterRoute(
-            nameof(FeaturePage),
-            typeof(FeaturePage));
-
-        Routing.RegisterRoute(
             nameof(ProjectDetailsPage),
             typeof(ProjectDetailsPage));
 

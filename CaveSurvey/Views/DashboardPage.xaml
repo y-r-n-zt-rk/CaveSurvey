@@ -41,14 +41,6 @@
                         ItemsSource="{Binding Projects}"
                         ItemDisplayBinding="{Binding Name}"
                         SelectedItem="{Binding SelectedProject}"/>
-
-                    <!--
-                    <Button
-                        Grid.Column="2"
-                        Text="Close project"
-                        Command="{Binding CloseProjectCommand}"
-                        IsEnabled="{Binding HasProject}"/>
-                    -->
                     
                     <Grid
                         ColumnDefinitions="*,*"

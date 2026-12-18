@@ -286,13 +286,6 @@ public partial class DashboardViewModel : ObservableObject
                 "OK");
         }
     }
-
-    [RelayCommand]
-    private void CloseProject()
-    {
-        SelectedProject = null;
-    }
-    
     
     
     [RelayCommand]
@@ -356,16 +349,6 @@ public partial class DashboardViewModel : ObservableObject
 
                 await Shell.Current.GoToAsync(
                     nameof(CaveViewerPage),
-                    parameters);
-
-                break;
-
-            default:
-
-                parameters.Add("Feature", feature);
-
-                await Shell.Current.GoToAsync(
-                    nameof(FeaturePage),
                     parameters);
 
                 break;

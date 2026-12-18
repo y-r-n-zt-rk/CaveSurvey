@@ -41,60 +41,6 @@ public class EffectiveSurveyService
             srtChanges);
     }
 
-    // Cave editor draft and approved SRT changes.
-
-    public async Task<List<SurveyShot>> GetEditorShotsAsync(
-        int projectId)
-    {
-        var originalShots =
-            await _database.GetSurveyShotsAsync(projectId);
-
-        var caveCorrections =
-            await _database.GetEditorCorrectionsAsync(
-                projectId);
-
-        var srtChanges =
-            await _database.GetSrtChangesAsync(
-                projectId,
-                false);
-
-        var caveShots =
-            CaveCorrectionService.ApplyCorrections(
-                originalShots,
-                caveCorrections);
-
-        return SrtCorrectionService.ApplyChanges(
-            caveShots,
-            srtChanges);
-    }
-
-    // Approved cave corrections and SRT editor draft.
-
-    public async Task<List<SurveyShot>> GetSrtEditorShotsAsync(
-        int projectId)
-    {
-        var originalShots =
-            await _database.GetSurveyShotsAsync(projectId);
-
-        var caveCorrections =
-            await _database.GetCaveCorrectionsAsync(
-                projectId,
-                false);
-
-        var srtChanges =
-            await _database.GetSrtEditorChangesAsync(
-                projectId);
-
-        var caveShots =
-            CaveCorrectionService.ApplyCorrections(
-                originalShots,
-                caveCorrections);
-
-        return SrtCorrectionService.ApplyChanges(
-            caveShots,
-            srtChanges);
-    }
-
     // Approved cave corrections without SRT changes.
     // Used as the foundation for an active SRT session.
 

@@ -149,18 +149,6 @@ public class CaveSurveyDatabase
             .OrderBy(s => s.RowOrder)
             .ToListAsync();
     }
-
-    public async Task<int> GetSurveyShotCountAsync(
-        int projectId)
-    {
-        await Init();
-
-        return await _database!
-            .Table<SurveyShot>()
-            .Where(s => s.ProjectId == projectId)
-            .CountAsync();
-    }
-
     
     public async Task SaveSurveyDataAsync(
         int projectId,
@@ -343,16 +331,6 @@ public class CaveSurveyDatabase
             Corrections = corrections,
             AddedWallShots = addedWallShots
         };
-    }
-
-    public async Task<CaveCorrections> GetEditorCorrectionsAsync(
-        int projectId)
-    {
-        bool hasDraft = await HasCaveDraftAsync(projectId);
-
-        return await GetCaveCorrectionsAsync(
-            projectId,
-            hasDraft);
     }
     
     public async Task DeleteCaveDraftAsync(
@@ -646,16 +624,6 @@ public class CaveSurveyDatabase
 
             DeletedAnchorPoints = deletedAnchors
         };
-    }
-    
-    public async Task<SrtChanges> GetSrtEditorChangesAsync(
-        int projectId)
-    {
-        bool hasDraft = await HasSrtDraftAsync(projectId);
-
-        return await GetSrtChangesAsync(
-            projectId,
-            hasDraft);
     }
     
     public async Task DeleteSrtDraftAsync(
