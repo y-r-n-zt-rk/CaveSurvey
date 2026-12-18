@@ -25,7 +25,7 @@ public static class SrtCorrectionService
                 continue;
             }
 
-            effectiveShots.Add(CopyShot(shot));
+            effectiveShots.Add(shot.Copy());
         }
 
         // Find valid parent stations.
@@ -96,38 +96,5 @@ public static class SrtCorrectionService
         }
 
         return effectiveShots;
-    }
-
-    private static SurveyShot CopyShot(
-        SurveyShot source)
-    {
-        return new SurveyShot
-        {
-            Id = source.Id,
-
-            ProjectId = source.ProjectId,
-
-            RowOrder = source.RowOrder,
-
-            From = source.From,
-
-            To = source.To,
-
-            Distance = source.Distance,
-
-            Compass = source.Compass,
-
-            Inclination = source.Inclination,
-
-            L = source.L,
-
-            R = source.R,
-
-            U = source.U,
-
-            D = source.D,
-
-            Notes = source.Notes
-        };
     }
 }

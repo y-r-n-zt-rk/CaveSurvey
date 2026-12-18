@@ -16,7 +16,7 @@ public static class CaveCorrectionService
         foreach (var original in originalShots
                      .OrderBy(s => s.RowOrder))
         {
-            var shot = CopyShot(original);
+            var shot = original.Copy();
 
             if (!original.IsAnchorPoint &&
                 corrections.TryGetValue(
@@ -101,32 +101,5 @@ public static class CaveCorrectionService
         }
 
         return effectiveShots;
-    }
-
-    private static SurveyShot CopyShot(
-        SurveyShot source)
-    {
-        return new SurveyShot
-        {
-            Id = source.Id,
-
-            ProjectId = source.ProjectId,
-
-            RowOrder = source.RowOrder,
-
-            From = source.From,
-            To = source.To,
-
-            Distance = source.Distance,
-            Compass = source.Compass,
-            Inclination = source.Inclination,
-
-            L = source.L,
-            R = source.R,
-            U = source.U,
-            D = source.D,
-
-            Notes = source.Notes
-        };
     }
 }

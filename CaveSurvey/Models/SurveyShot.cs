@@ -35,6 +35,11 @@ public class SurveyShot
     public double? D { get; set; }
 
     public string Notes { get; set; } = "";
+    
+    public SurveyShot Copy()
+    {
+        return (SurveyShot)MemberwiseClone();
+    }
 
     // Calculated properties
 

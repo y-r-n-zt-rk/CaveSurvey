@@ -16,7 +16,7 @@ public class ProjectionSession
     public ProjectionSession(List<SurveyShot> approvedShots)
     {
         _approvedShots = approvedShots
-            .Select(CopyShot)
+            .Select(shot => shot.Copy())
             .ToList();
     }
 
@@ -124,7 +124,7 @@ public class ProjectionSession
 
         foreach (var original in _approvedShots)
         {
-            var shot = CopyShot(original);
+            var shot = original.Copy();
 
             if (shot.IsSurveyLeg)
             {
@@ -186,29 +186,5 @@ public class ProjectionSession
             throw new InvalidOperationException(
                 "Projection compass must be 0 or 180 degrees.");
         }
-    }
-
-    private static SurveyShot CopyShot(SurveyShot source)
-    {
-        return new SurveyShot
-        {
-            Id = source.Id,
-            ProjectId = source.ProjectId,
-            RowOrder = source.RowOrder,
-
-            From = source.From,
-            To = source.To,
-
-            Distance = source.Distance,
-            Compass = source.Compass,
-            Inclination = source.Inclination,
-
-            L = source.L,
-            R = source.R,
-            U = source.U,
-            D = source.D,
-
-            Notes = source.Notes
-        };
     }
 }

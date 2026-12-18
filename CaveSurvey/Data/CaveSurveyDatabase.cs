@@ -1001,24 +1001,13 @@ public class CaveSurveyDatabase
         int projectId,
         int rowOrder)
     {
-        return new SurveyShot
-        {
-            ProjectId = projectId,
-            RowOrder = rowOrder,
+        var shot = source.Copy();
 
-            From = source.From,
-            To = source.To,
-            Distance = source.Distance,
-            Compass = source.Compass,
-            Inclination = source.Inclination,
+        shot.Id = 0;
+        shot.ProjectId = projectId;
+        shot.RowOrder = rowOrder;
 
-            L = source.L,
-            R = source.R,
-            U = source.U,
-            D = source.D,
-
-            Notes = source.Notes
-        };
+        return shot;
     }
     
     private static void ValidateCorrectionDistance(
