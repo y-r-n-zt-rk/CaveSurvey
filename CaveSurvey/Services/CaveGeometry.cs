@@ -37,17 +37,10 @@ public static class CaveGeometry
                     $"Incomplete shot: {shot.From} → {shot.To}");
             }
 
-            double distance = shot.Distance.Value / 100.0;
-
-            double compass = ToRadians(shot.Compass.Value);
-            double inclination = ToRadians(shot.Inclination.Value);
-
-            double horizontal =
-                distance * Math.Cos(inclination);
-
-            double dx = horizontal * Math.Sin(compass);
-            double dy = distance * Math.Sin(inclination);
-            double dz = -horizontal * Math.Cos(compass);
+            var (dx, dy, dz) = CalculateOffset(
+                shot.Distance.Value / 100.0,
+                shot.Compass.Value,
+                shot.Inclination.Value);
 
             stations[shot.To] = CreateStation(
                 shot,
@@ -325,14 +318,10 @@ public static class CaveGeometry
         double compass,
         double inclination)
     {
-        double a = ToRadians(compass);
-        double i = ToRadians(inclination);
-
-        double horizontal = length * Math.Cos(i);
-
-        double dx = horizontal * Math.Sin(a);
-        double dy = length * Math.Sin(i);
-        double dz = -horizontal * Math.Cos(a);
+        var (dx, dy, dz) = CalculateOffset(
+            length,
+            compass,
+            inclination);
 
         return new LrudVector
         {
@@ -385,5 +374,22 @@ public static class CaveGeometry
     private static double ToRadians(double degrees)
     {
         return degrees * Math.PI / 180.0;
+    }
+    
+    private static (double X, double Y, double Z) CalculateOffset(
+        double distance,
+        double compass,
+        double inclination)
+    {
+        double a = ToRadians(compass);
+        double i = ToRadians(inclination);
+
+        double horizontal = distance * Math.Cos(i);
+
+        double x = horizontal * Math.Sin(a);
+        double y = distance * Math.Sin(i);
+        double z = -horizontal * Math.Cos(a);
+
+        return (x, y, z);
     }
 }

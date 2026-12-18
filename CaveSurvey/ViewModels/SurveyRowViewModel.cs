@@ -1,7 +1,7 @@
-
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CaveSurvey.Models;
+using CaveSurvey.Services;
+using static CaveSurvey.Services.SurveyInputService;
 
 namespace CaveSurvey.ViewModels;
 
@@ -107,57 +107,19 @@ public partial class SurveyRowViewModel : ObservableObject
             Notes = Notes
         };
         
-        if (shot.IsAnchorPoint && shot.IsWallShot)
-        {
-            throw new FormatException(
-                $"Row {RowNumber}: A shot cannot be both " +
-                "an anchor point and a wall shot.");
-        }
-
-        if (shot.IsAnchorPoint &&
-            (shot.L.HasValue ||
-             shot.R.HasValue ||
-             shot.U.HasValue ||
-             shot.D.HasValue))
-        {
-            throw new FormatException(
-                $"Row {RowNumber}: Anchor points must not " +
-                "contain LRUD measurements.");
-        }
+        ValidateShotType(shot, $"Row {RowNumber}");
 
         return shot;
-    }
-
-    private static string FormatNumber(double? value)
-    {
-        return value?.ToString(
-            CultureInfo.InvariantCulture) ?? "";
     }
 
     private double? ParseNumber(
         string value,
         string column)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-
-        // Accept both decimal points and decimal commas.
-
-        string normalized = value.Trim().Replace(',', '.');
-
-        bool parsed = double.TryParse(
-            normalized,
-            NumberStyles.Float,
-            CultureInfo.InvariantCulture,
-            out double number);
-
-        if (!parsed || !double.IsFinite(number))
-        {
-            throw new FormatException(
-                $"Row {RowNumber}, column {column}: " +
-                $"'{value}' is not a valid number.");
-        }
-
-        return number;
+        return SurveyInputService.ParseNumber(
+            value,
+            column,
+            $"Row {RowNumber}",
+            acceptDecimalComma: true);
     }
 }

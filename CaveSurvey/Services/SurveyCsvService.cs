@@ -1,7 +1,7 @@
-using System.Globalization;
 using Microsoft.VisualBasic.FileIO;
 using CaveSurvey.Models;
 using System.Text;
+using static CaveSurvey.Services.SurveyInputService;
 
 namespace CaveSurvey.Services;
 
@@ -110,23 +110,7 @@ public static class SurveyCsvService
                 Notes = fields[9]
             };
             
-            if (shot.IsAnchorPoint && shot.IsWallShot)
-            {
-                throw new FormatException(
-                    $"Line {lineNumber}: A shot cannot be both " +
-                    "an anchor point and a wall shot.");
-            }
-
-            if (shot.IsAnchorPoint &&
-                (shot.L.HasValue ||
-                 shot.R.HasValue ||
-                 shot.U.HasValue ||
-                 shot.D.HasValue))
-            {
-                throw new FormatException(
-                    $"Line {lineNumber}: Anchor points must not " +
-                    "contain LRUD measurements.");
-            }
+            ValidateShotType(shot, $"Line {lineNumber}");
 
             shots.Add(shot);
         }
@@ -170,23 +154,10 @@ public static class SurveyCsvService
         string column,
         long lineNumber)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-
-        bool parsed = double.TryParse(
+        return SurveyInputService.ParseNumber(
             value,
-            NumberStyles.Float,
-            CultureInfo.InvariantCulture,
-            out double number);
-
-        if (!parsed || !double.IsFinite(number))
-        {
-            throw new FormatException(
-                $"Line {lineNumber}, column {column}: " +
-                $"'{value}' is not a valid number.");
-        }
-
-        return number;
+            column,
+            $"Line {lineNumber}");
     }
     
     //exporting
@@ -226,12 +197,6 @@ public static class SurveyCsvService
         }
 
         return csv.ToString();
-    }
-
-    private static string FormatNumber(double? value)
-    {
-        return value?.ToString(
-            CultureInfo.InvariantCulture) ?? "";
     }
 
     private static string EscapeField(string value)
