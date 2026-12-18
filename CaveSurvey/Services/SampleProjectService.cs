@@ -31,8 +31,7 @@ public static class SampleProjectService
                 await FileSystem.OpenAppPackageFileAsync(
                     FileName);
 
-            var shots = await Task.Run(
-                () => SurveyCsvService.Read(stream));
+            var shots = await Task.Run(() => SurveyCsvService.Read(stream));
 
             var project = new CaveProject
             {

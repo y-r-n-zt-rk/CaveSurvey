@@ -34,7 +34,7 @@ public static class SurveyStatisticsService
             {
                 validGeometry = false;
             }
-            
+
             // Validate endpoint names.
 
             if (string.IsNullOrWhiteSpace(shot.To) ||

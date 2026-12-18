@@ -9,7 +9,7 @@ public class CaveEditRequest
     public string Direction { get; set; } = "";
 
     public string WallShotName { get; set; } = "";
-    
+
     public string AnchorPointName { get; set; } = "";
 
     public double Distance { get; set; }

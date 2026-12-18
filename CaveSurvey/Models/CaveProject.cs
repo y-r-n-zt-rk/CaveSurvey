@@ -4,8 +4,7 @@ namespace CaveSurvey.Models;
 
 public class CaveProject
 {
-    [PrimaryKey, AutoIncrement]
-    public int Id { get; set; }
+    [PrimaryKey, AutoIncrement] public int Id { get; set; }
 
     public string Name { get; set; } = "";
 

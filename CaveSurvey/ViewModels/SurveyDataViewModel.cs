@@ -1,10 +1,9 @@
-
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CaveSurvey.ViewModels;
 
@@ -14,26 +13,20 @@ public partial class SurveyDataViewModel : ObservableObject
 
     private CaveProject? _project;
 
-    public ObservableCollection<SurveyRowViewModel> Rows
-        { get; } = new();
+    public ObservableCollection<SurveyRowViewModel> Rows { get; } = new();
 
-    [ObservableProperty]
-    private string projectName = "";
+    [ObservableProperty] private string projectName = "";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedRow))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelectedRow))]
     private SurveyRowViewModel? selectedRow;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     private bool isBusy;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SaveStatus))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SaveStatus))]
     private bool hasUnsavedChanges;
 
-    [ObservableProperty]
-    private int rowCount;
+    [ObservableProperty] private int rowCount;
 
     public bool HasSelectedRow => SelectedRow != null;
 
@@ -233,7 +226,7 @@ public partial class SurveyDataViewModel : ObservableObject
                 shots.Add(
                     Rows[i].MakeShot(_project.Id, i));
             }
-            
+
             if (!await ConfirmCorrectionChangesAsync())
                 return;
 
@@ -277,7 +270,7 @@ public partial class SurveyDataViewModel : ObservableObject
 
         await Shell.Current.GoToAsync("..");
     }
-    
+
     private async Task<bool> ConfirmCorrectionChangesAsync()
     {
         if (_project == null || !HasUnsavedChanges)

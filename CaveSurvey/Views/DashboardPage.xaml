@@ -1,242 +1,218 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
 
-<ContentPage
-    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
-    x:Class="CaveSurvey.Views.DashboardPage"
-    x:DataType="vm:DashboardViewModel"
-    Shell.NavBarIsVisible="False">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+             x:Class="CaveSurvey.Views.DashboardPage"
+             x:DataType="vm:DashboardViewModel"
+             Shell.NavBarIsVisible="False">
 
     <ScrollView>
-        
+
         <VerticalStackLayout Padding="20"
                              Spacing="50">
-            
-            <HorizontalStackLayout
-                Spacing="10"
-                HorizontalOptions="End">
-                
+
+            <HorizontalStackLayout Spacing="10"
+                                   HorizontalOptions="End">
+
                 <Label Style="{StaticResource Headline}"
                        Text="CaveSurvey"
-                       VerticalTextAlignment="Center"/>
-                
-                <Button
-                    Style="{StaticResource NormalButBut}"
-                    Text="☰"
-                    Padding="10,0,10,7"
-                    FontSize="24"
-                    Command="{Binding OpenMenuCommand}"/>
-                
+                       VerticalTextAlignment="Center" />
+
+                <Button Style="{StaticResource NormalButBut}"
+                        Text="☰"
+                        Padding="10,0,10,7"
+                        FontSize="24"
+                        Command="{Binding OpenMenuCommand}" />
+
             </HorizontalStackLayout>
 
-        <VerticalStackLayout Spacing="10">
+            <VerticalStackLayout Spacing="10">
 
-                    <Label Style="{StaticResource SubHeadline}"
-                           Text="Select project"/>
-                    
-                    
-                    <Picker
-                        Title="Select existing..."
+                <Label Style="{StaticResource SubHeadline}"
+                       Text="Select project" />
+
+
+                <Picker Title="Select existing..."
                         ItemsSource="{Binding Projects}"
                         ItemDisplayBinding="{Binding Name}"
-                        SelectedItem="{Binding SelectedProject}"/>
-                    
-                    <Grid
-                        ColumnDefinitions="*,*"
-                        ColumnSpacing="10">
+                        SelectedItem="{Binding SelectedProject}" />
 
-                        <Button
-                            Style="{StaticResource NormalBut}"
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="10">
+
+                    <Button Style="{StaticResource NormalBut}"
                             Grid.Column="0"
                             Text="+ Create project"
-                            Command="{Binding CreateProjectCommand}"/>
+                            Command="{Binding CreateProjectCommand}" />
 
-                        <Button
-                            Style="{StaticResource NormalBut}"
+                    <Button Style="{StaticResource NormalBut}"
                             Grid.Column="1"
                             Text="+ Open project"
-                            Command="{Binding ImportProjectCommand}"/>
+                            Command="{Binding ImportProjectCommand}" />
 
-                    </Grid>
+                </Grid>
 
-                </VerticalStackLayout>
-            
+            </VerticalStackLayout>
 
-            <!-- Empty project state -->
-            
             <VerticalStackLayout IsVisible="{Binding HasNoProject}"
                                  Spacing="10">
 
                 <Label Style="{StaticResource SubHeadline}"
-                       Text="Project info"/>
+                       Text="Project info" />
 
-                <Label
-                    Text="None selected"/>
-                
-            <Grid
-                ColumnDefinitions="*,*,*"
-                ColumnSpacing="10">
+                <Label Text="None selected" />
 
-                <VerticalStackLayout Grid.Column="0">
+                <Grid ColumnDefinitions="*,*,*,*"
+                      ColumnSpacing="10">
 
-                    <Label Text="-"/>
+                    <VerticalStackLayout Grid.Column="0">
 
-                    <Label Text="Stations"/>
+                        <Label Text="-" />
 
-                </VerticalStackLayout>
+                        <Label Text="Stations" />
 
-                <VerticalStackLayout Grid.Column="1">
-
-                    <Label Text="-"/>
-
-                    <Label Text="Total length"/>
-
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Grid.Column="2">
-
-                    <Label Text="-"/>
-
-                    <Label Text="Depth"/>
-
-                </VerticalStackLayout>
-
-            </Grid>
-                
-                
-                <Label
-                    Text="Add or select a cave project to display"/>
-                
-            </VerticalStackLayout>
-            
-            <!-- Selected project dashboard -->
-            
-
-                <VerticalStackLayout IsVisible="{Binding HasProject}"
-                                     Spacing="10">
-
-                    <Label Style="{StaticResource SubHeadline}"
-                           Text="Project info"/>
-
-                    <Label
-                        Text="{Binding SelectedProject.Name}"/>
-
-                    <Grid
-                        ColumnDefinitions="*,*,*"
-                        ColumnSpacing="10">
-
-                        <VerticalStackLayout Grid.Column="0">
-
-                            <Label Text="{Binding StationCount}"/>
-
-                            <Label Text="Stations"/>
-
-                        </VerticalStackLayout>
-                        
-                        <VerticalStackLayout Grid.Column="1">
-
-                            <Label Text="Anchor points"/>
-
-                            <Label Text="{Binding AnchorCount}"/>
-
-                        </VerticalStackLayout>
-
-                        <VerticalStackLayout Grid.Column="2">
-
-                            <Label Text="{Binding TotalLength}"/>
-
-                            <Label Text="Total length"/>
-
-                        </VerticalStackLayout>
-
-                        <VerticalStackLayout Grid.Column="3">
-
-                            <Label Text="{Binding Depth}"/>
-
-                            <Label Text="Depth"/>
-
-                        </VerticalStackLayout>
-
-                    </Grid>
+                    </VerticalStackLayout>
                     
-                    <Label
-                        Text="{Binding SelectedProject.Location}"/>
+                    
+                    <VerticalStackLayout Grid.Column="3">
 
-                    <Label
-                        Text="{Binding SelectedProject.Description}"/>
+                        <Label Text="-" />
 
-                </VerticalStackLayout>
+                        <Label Text="Anchor points" />
 
-         
+                    </VerticalStackLayout>
 
-            <!-- Feature navigation -->
+                    <VerticalStackLayout Grid.Column="1">
+
+                        <Label Text="-" />
+
+                        <Label Text="Total length" />
+
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="2">
+
+                        <Label Text="-" />
+
+                        <Label Text="Depth" />
+
+                    </VerticalStackLayout>
+
+                </Grid>
+                
+                <Label Text="Add or select a cave project to display" />
+
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding HasProject}"
+                                 Spacing="10">
+
+                <Label Style="{StaticResource SubHeadline}"
+                       Text="Project info" />
+
+                <Label Text="{Binding SelectedProject.Name}" />
+
+                <Grid ColumnDefinitions="*,*,*,*"
+                      ColumnSpacing="10">
+
+                    <VerticalStackLayout Grid.Column="0">
+
+                        <Label Text="{Binding StationCount}" />
+
+                        <Label Text="Stations" />
+
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="3">
+
+                        <Label Text="{Binding AnchorCount}" />
+
+                        <Label Text="Anchor points" />
+
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="1">
+
+                        <Label Text="{Binding TotalLength}" />
+
+                        <Label Text="Total length" />
+
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="2">
+
+                        <Label Text="{Binding Depth}" />
+
+                        <Label Text="Depth" />
+
+                    </VerticalStackLayout>
+
+                </Grid>
+
+                <Label Text="{Binding SelectedProject.Location}" />
+
+                <Label Text="{Binding SelectedProject.Description}" />
+
+            </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="10">
-            
-            <Grid 
-                RowDefinitions="Auto,Auto,Auto"
-                ColumnDefinitions="*,*"
-                RowSpacing="10"
-                ColumnSpacing="10">
 
-                <Button
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    Text="Survey data editor"
-                    Command="{Binding OpenFeatureCommand}"
-                    CommandParameter="data"
-                    IsEnabled="{Binding HasProject}"/>
+                <Grid RowDefinitions="Auto,Auto,Auto"
+                      ColumnDefinitions="*,*"
+                      RowSpacing="10"
+                      ColumnSpacing="10">
 
-                <Button
-                    Grid.Row="0"
-                    Grid.Column="1"
-                    Text="3D overview"
-                    Command="{Binding OpenFeatureCommand}"
-                    CommandParameter="overview"
-                    IsEnabled="{Binding CanGenerateGeometry}"/>
+                    <Button Grid.Row="0"
+                            Grid.Column="0"
+                            Text="Survey data editor"
+                            Command="{Binding OpenFeatureCommand}"
+                            CommandParameter="data"
+                            IsEnabled="{Binding HasProject}" />
 
-                <Button
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    Text="3D cave editor"
-                    Command="{Binding OpenFeatureCommand}"
-                    CommandParameter="cave"
-                    IsEnabled="{Binding CanGenerateGeometry}"/>
+                    <Button Grid.Row="0"
+                            Grid.Column="1"
+                            Text="3D overview"
+                            Command="{Binding OpenFeatureCommand}"
+                            CommandParameter="overview"
+                            IsEnabled="{Binding CanGenerateGeometry}" />
 
-                <Button
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Text="3D SRT editor"
-                    Command="{Binding OpenFeatureCommand}"
-                    CommandParameter="srt"
-                    IsEnabled="{Binding CanGenerateGeometry}"/>
+                    <Button Grid.Row="1"
+                            Grid.Column="0"
+                            Text="3D cave editor"
+                            Command="{Binding OpenFeatureCommand}"
+                            CommandParameter="cave"
+                            IsEnabled="{Binding CanGenerateGeometry}" />
 
-                <Button
-                    Grid.Row="2"
-                    Grid.Column="0"
-                    Text="2D projection"
-                    Command="{Binding OpenFeatureCommand}"
-                    CommandParameter="projection"
-                    IsEnabled="{Binding CanGenerateGeometry}"/>
+                    <Button Grid.Row="1"
+                            Grid.Column="1"
+                            Text="3D SRT editor"
+                            Command="{Binding OpenFeatureCommand}"
+                            CommandParameter="srt"
+                            IsEnabled="{Binding CanGenerateGeometry}" />
 
-                <Button
-                    Grid.Row="2"
-                    Grid.Column="1"
-                    Text="Export"
-                    Command="{Binding OpenFeatureCommand}"
-                    CommandParameter="export"
-                    IsEnabled="{Binding HasSurveyData}"/>
+                    <Button Grid.Row="2"
+                            Grid.Column="0"
+                            Text="2D projection"
+                            Command="{Binding OpenFeatureCommand}"
+                            CommandParameter="projection"
+                            IsEnabled="{Binding CanGenerateGeometry}" />
 
-            </Grid>
-            
-            <Button
-                Style="{StaticResource NormalBut}"
-                Text="Edit details"
-                Command="{Binding EditProjectCommand}"
-                IsEnabled="{Binding HasProject}"/>
+                    <Button Grid.Row="2"
+                            Grid.Column="1"
+                            Text="Export"
+                            Command="{Binding OpenFeatureCommand}"
+                            CommandParameter="export"
+                            IsEnabled="{Binding HasSurveyData}" />
 
-        </VerticalStackLayout>
+                </Grid>
+
+                <Button Style="{StaticResource NormalBut}"
+                        Text="Edit details"
+                        Command="{Binding EditProjectCommand}"
+                        IsEnabled="{Binding HasProject}" />
+
+            </VerticalStackLayout>
 
         </VerticalStackLayout>
 

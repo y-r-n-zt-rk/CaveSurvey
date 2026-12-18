@@ -63,7 +63,7 @@ public static class SurveyInputService
                 "contain LRUD measurements.");
         }
     }
-    
+
     public static string? GetMeasurementError(SurveyShot shot)
     {
         var distances = new (string Name, double? Value)[]

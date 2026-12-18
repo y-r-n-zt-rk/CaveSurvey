@@ -1,17 +1,17 @@
-using CaveSurvey.Services;
 using System.Collections.ObjectModel;
+using CaveSurvey.Data;
+using CaveSurvey.Models;
+using CaveSurvey.Services;
+using CaveSurvey.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CaveSurvey.Models;
-using CaveSurvey.Views;
-using CaveSurvey.Data;
 
 namespace CaveSurvey.ViewModels;
 
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly CaveSurveyDatabase _database;
-    
+
     private readonly EffectiveSurveyService _effectiveSurveyService;
 
     private int? _returnedProjectId;
@@ -20,27 +20,19 @@ public partial class DashboardViewModel : ObservableObject
     public ObservableCollection<CaveProject> Projects { get; }
         = new();
 
-    [ObservableProperty]
-    private string stationCount = "-";
-    
-    [ObservableProperty]
-    private string anchorCount = "-";
+    [ObservableProperty] private string stationCount = "-";
 
-    [ObservableProperty]
-    private string totalLength = "-";
+    [ObservableProperty] private string anchorCount = "-";
 
-    [ObservableProperty]
-    private string depth = "-";
+    [ObservableProperty] private string totalLength = "-";
 
-    [ObservableProperty]
-    private bool hasSurveyData;
+    [ObservableProperty] private string depth = "-";
 
-    [ObservableProperty]
-    private bool canGenerateGeometry;
-    
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasProject))]
-    [NotifyPropertyChangedFor(nameof(HasNoProject))]
+    [ObservableProperty] private bool hasSurveyData;
+
+    [ObservableProperty] private bool canGenerateGeometry;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasProject))] [NotifyPropertyChangedFor(nameof(HasNoProject))]
     private CaveProject? selectedProject;
 
     public bool HasProject => SelectedProject != null;
@@ -59,7 +51,7 @@ public partial class DashboardViewModel : ObservableObject
     {
         _returnedProjectId = id;
     }
-    
+
     public async Task LoadProjectsAsync()
     {
         try
@@ -94,8 +86,7 @@ public partial class DashboardViewModel : ObservableObject
                 Projects.Add(project);
             }
 
-            SelectedProject = Projects.FirstOrDefault(
-                p => p.Id == selectedId);
+            SelectedProject = Projects.FirstOrDefault(p => p.Id == selectedId);
         }
         catch (Exception ex)
         {
@@ -106,13 +97,13 @@ public partial class DashboardViewModel : ObservableObject
         }
     }
 
-    
+
     partial void OnSelectedProjectChanged(CaveProject? value)
     {
         _ = LoadStatisticsAsync();
     }
-    
-    
+
+
     private async Task LoadStatisticsAsync()
     {
         int requestId = ++_statisticsRequestId;
@@ -184,7 +175,7 @@ public partial class DashboardViewModel : ObservableObject
                 "OK");
         }
     }
-    
+
     [RelayCommand]
     private async Task CreateProject()
     {
@@ -216,7 +207,7 @@ public partial class DashboardViewModel : ObservableObject
             nameof(ProjectDetailsPage),
             parameters);
     }
-    
+
     [RelayCommand]
     private async Task ImportProject()
     {
@@ -248,8 +239,7 @@ public partial class DashboardViewModel : ObservableObject
 
             using (var stream = await file.OpenReadAsync())
             {
-                shots = await Task.Run(
-                    () => SurveyCsvService.Read(stream));
+                shots = await Task.Run(() => SurveyCsvService.Read(stream));
             }
 
             var parameters =
@@ -274,8 +264,8 @@ public partial class DashboardViewModel : ObservableObject
                 "OK");
         }
     }
-    
-    
+
+
     [RelayCommand]
     private async Task OpenFeature(string feature)
     {
@@ -327,7 +317,7 @@ public partial class DashboardViewModel : ObservableObject
                     "cave" => ViewerMode.CaveEditor,
 
                     "srt" => ViewerMode.SrtEditor,
-                    
+
                     "projection" => ViewerMode.MapProjection,
 
                     _ => ViewerMode.Overview
@@ -342,20 +332,11 @@ public partial class DashboardViewModel : ObservableObject
                 break;
         }
     }
-    
+
     [RelayCommand]
     private async Task OpenMenu()
     {
-        string? selected = await Shell.Current.DisplayActionSheetAsync(
-            "Menu",
-            "Cancel",
-            null,
-            "Settings");
-
-        if (selected == "Settings")
-        {
-            await Shell.Current.GoToAsync(
+        await Shell.Current.GoToAsync(
                 nameof(SettingsPage));
-        }
     }
 }

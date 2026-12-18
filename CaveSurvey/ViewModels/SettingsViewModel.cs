@@ -1,16 +1,14 @@
+using CaveSurvey.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CaveSurvey.Services;
 
 namespace CaveSurvey.ViewModels;
 
 public partial class SettingsViewModel : ObservableObject
 {
-    [ObservableProperty]
-    private double moveSensitivity;
+    [ObservableProperty] private double moveSensitivity;
 
-    [ObservableProperty]
-    private double orbitSensitivity;
+    [ObservableProperty] private double orbitSensitivity;
 
     public SettingsViewModel()
     {

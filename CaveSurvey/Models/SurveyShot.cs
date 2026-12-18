@@ -6,11 +6,9 @@ public class SurveyShot
 {
     // Internal database fields
 
-    [PrimaryKey, AutoIncrement]
-    public int Id { get; set; }
+    [PrimaryKey, AutoIncrement] public int Id { get; set; }
 
-    [Indexed]
-    public int ProjectId { get; set; }
+    [Indexed] public int ProjectId { get; set; }
 
     public int RowOrder { get; set; }
 
@@ -35,7 +33,7 @@ public class SurveyShot
     public double? D { get; set; }
 
     public string Notes { get; set; } = "";
-    
+
     public SurveyShot Copy()
     {
         return (SurveyShot)MemberwiseClone();

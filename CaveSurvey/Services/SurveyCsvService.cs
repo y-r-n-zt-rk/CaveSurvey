@@ -1,6 +1,6 @@
-using Microsoft.VisualBasic.FileIO;
-using CaveSurvey.Models;
 using System.Text;
+using CaveSurvey.Models;
+using Microsoft.VisualBasic.FileIO;
 using static CaveSurvey.Services.SurveyInputService;
 
 namespace CaveSurvey.Services;
@@ -109,9 +109,9 @@ public static class SurveyCsvService
 
                 Notes = fields[9]
             };
-            
+
             ValidateShotType(shot, $"Line {lineNumber}");
-            
+
             ValidateMeasurements(shot, $"Line {lineNumber}");
 
             shots.Add(shot);
@@ -161,9 +161,9 @@ public static class SurveyCsvService
             column,
             $"Line {lineNumber}");
     }
-    
+
     //exporting
-    
+
     public static string Write(List<SurveyShot> shots)
     {
         var csv = new StringBuilder();

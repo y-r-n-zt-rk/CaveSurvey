@@ -1,4 +1,3 @@
-
 using CaveSurvey.Models;
 
 namespace CaveSurvey.Services;
@@ -14,7 +13,7 @@ public static class CaveGeometry
         {
             if (shot.IsAnchorPoint)
                 continue;
-            
+
             if (shot.IsEntrance)
             {
                 stations[shot.To] = CreateStation(
@@ -51,7 +50,7 @@ public static class CaveGeometry
 
         return stations;
     }
-    
+
     public static List<AnchorPoint> CalculateAnchorPoints(
         List<SurveyShot> shots,
         Dictionary<string, Station> stations)
@@ -175,14 +174,12 @@ public static class CaveGeometry
         var ringIndices = new Dictionary<string, int>();
 
         // Group LRUD vectors by station.
-        var stationGroups = vectors.GroupBy(
-            v => v.StationName);
+        var stationGroups = vectors.GroupBy(v => v.StationName);
 
         // Create four vertices for each station.
         foreach (var group in stationGroups)
         {
-            var ring = group.ToDictionary(
-                v => v.Direction);
+            var ring = group.ToDictionary(v => v.Direction);
 
             if (!directions.All(d => ring.ContainsKey(d)))
                 continue;
@@ -375,7 +372,7 @@ public static class CaveGeometry
     {
         return degrees * Math.PI / 180.0;
     }
-    
+
     private static (double X, double Y, double Z) CalculateOffset(
         double distance,
         double compass,

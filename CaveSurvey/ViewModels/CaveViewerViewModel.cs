@@ -1,10 +1,10 @@
 using System.Text.Json;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using System.Xml.Linq;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.Services;
-using System.Xml.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CaveSurvey.ViewModels;
 
@@ -19,24 +19,22 @@ public partial class CaveViewerViewModel : ObservableObject
     private List<SurveyShot>? _originalShots;
 
     private CaveCorrections? _sessionCorrections;
-    
+
     private List<SurveyShot>? _srtBaseShots;
 
     private SrtChanges? _srtSessionChanges;
-    
+
     private ProjectionSession? _projectionSession;
-    
+
     private string? _initialSessionSnapshot;
-    
+
     private bool _isLeaving;
 
     public bool IsLeaving => _isLeaving;
 
-    [ObservableProperty]
-    private bool hasSavedDraft;
+    [ObservableProperty] private bool hasSavedDraft;
 
-    [ObservableProperty]
-    private string editorStatus = "";
+    [ObservableProperty] private string editorStatus = "";
 
     [ObservableProperty] private bool hasUnsavedChanges;
 
@@ -47,10 +45,10 @@ public partial class CaveViewerViewModel : ObservableObject
 
     public bool CanEditAnchors =>
         Mode == ViewerMode.SrtEditor;
-    
+
     public bool CanSaveEditorChanges =>
         CanEditCave || CanEditAnchors;
-    
+
     public bool CanEditProjection =>
         Mode == ViewerMode.MapProjection;
 
@@ -78,15 +76,15 @@ public partial class CaveViewerViewModel : ObservableObject
         _originalShots = null;
 
         _sessionCorrections = null;
-        
+
         _srtBaseShots = null;
 
         _srtSessionChanges = null;
-        
+
         _projectionSession = null;
 
         HasUnsavedChanges = false;
-        
+
         _initialSessionSnapshot = null;
 
         HasSavedDraft = false;
@@ -94,7 +92,7 @@ public partial class CaveViewerViewModel : ObservableObject
         EditorStatus = "";
 
         Mode = mode;
-        
+
         OnPropertyChanged(nameof(CanSaveEditorChanges));
 
         ProjectName = project.Name;
@@ -106,7 +104,7 @@ public partial class CaveViewerViewModel : ObservableObject
             ViewerMode.CaveEditor => "3D cave editor",
 
             ViewerMode.SrtEditor => "3D SRT editor",
-            
+
             ViewerMode.MapProjection => "2D map projection",
 
             _ => "3D viewer"
@@ -223,7 +221,7 @@ public partial class CaveViewerViewModel : ObservableObject
                     CaveGeometry.GenerateWallMesh(
                         shots,
                         lrudVectors);
-                
+
                 var anchors =
                     CanEditAnchors || CanEditProjection
                         ? CaveGeometry.CalculateAnchorPoints(
@@ -289,7 +287,7 @@ public partial class CaveViewerViewModel : ObservableObject
                     lrudVectors,
 
                     wallMesh,
-                    
+
                     anchors
                 };
 
@@ -307,7 +305,7 @@ public partial class CaveViewerViewModel : ObservableObject
             IsBusy = false;
         }
     }
-    
+
     private string CreateSrtSessionSnapshot()
     {
         if (_srtSessionChanges == null)
@@ -346,12 +344,12 @@ public partial class CaveViewerViewModel : ObservableObject
 
         return JsonSerializer.Serialize(snapshot);
     }
-    
+
     private string CreateSessionSnapshot()
     {
         if (CanEditAnchors)
             return CreateSrtSessionSnapshot();
-        
+
         if (_sessionCorrections == null)
             return "";
 
@@ -397,7 +395,7 @@ public partial class CaveViewerViewModel : ObservableObject
 
         return JsonSerializer.Serialize(snapshot);
     }
-    
+
     private void UpdateEditorStatus()
     {
         if (!CanSaveEditorChanges)
@@ -420,7 +418,7 @@ public partial class CaveViewerViewModel : ObservableObject
                 : "No unsaved changes";
         }
     }
-    
+
     private void UpdateSessionChanges()
     {
         if (_initialSessionSnapshot == null)
@@ -432,7 +430,7 @@ public partial class CaveViewerViewModel : ObservableObject
 
         UpdateEditorStatus();
     }
-    
+
     public async Task<CaveProjection> SaveProjectionAsync(
         string svgContent)
     {
@@ -477,7 +475,7 @@ public partial class CaveViewerViewModel : ObservableObject
             _project.Id,
             svgContent);
     }
-    
+
     public void EditProjection(CaveEditRequest request)
     {
         if (!CanEditProjection ||
@@ -655,7 +653,7 @@ public partial class CaveViewerViewModel : ObservableObject
 
         UpdateSessionChanges();
     }
-    
+
     private static void ValidateWallShotMeasurements(
         double distance,
         double compass,
@@ -684,237 +682,236 @@ public partial class CaveViewerViewModel : ObservableObject
                 "Inclination must be between -90 and 90 degrees.");
         }
     }
-    
-    
-    
+
+
     public void EditWallShot(
-    string wallShotName,
-    double distance,
-    double compass,
-    double inclination)
-{
-    if (!CanEditCave)
+        string wallShotName,
+        double distance,
+        double compass,
+        double inclination)
     {
-        throw new InvalidOperationException(
-            "Editing is not available in this viewer.");
-    }
+        if (!CanEditCave)
+        {
+            throw new InvalidOperationException(
+                "Editing is not available in this viewer.");
+        }
 
-    if (_originalShots == null ||
-        _sessionCorrections == null)
-    {
-        throw new InvalidOperationException(
-            "The editing session is not initialized.");
-    }
+        if (_originalShots == null ||
+            _sessionCorrections == null)
+        {
+            throw new InvalidOperationException(
+                "The editing session is not initialized.");
+        }
 
-    ValidateWallShotMeasurements(
-        distance,
-        compass,
-        inclination);
+        ValidateWallShotMeasurements(
+            distance,
+            compass,
+            inclination);
 
-    // Check newly added wall shots first.
+        // Check newly added wall shots first.
 
-    var added = _sessionCorrections.AddedWallShots
-        .FirstOrDefault(s => s.Name == wallShotName);
+        var added = _sessionCorrections.AddedWallShots
+            .FirstOrDefault(s => s.Name == wallShotName);
 
-    if (added != null)
-    {
-        if (added.Distance == distance &&
-            added.Compass == compass &&
-            added.Inclination == inclination)
+        if (added != null)
+        {
+            if (added.Distance == distance &&
+                added.Compass == compass &&
+                added.Inclination == inclination)
+            {
+                return;
+            }
+
+            added.Distance = distance;
+
+            added.Compass = compass;
+
+            added.Inclination = inclination;
+
+            UpdateSessionChanges();
+
+            return;
+        }
+
+        // Otherwise, find the original wall shot.
+
+        var original = _originalShots.FirstOrDefault(s =>
+            s.IsWallShot &&
+            s.To == wallShotName);
+
+        if (original == null)
+        {
+            throw new InvalidOperationException(
+                "Wall shot was not found.");
+        }
+
+        var correction = _sessionCorrections.Corrections
+            .FirstOrDefault(c =>
+                c.SurveyShotId == original.Id);
+
+        if (correction?.IsDeleted == true)
+        {
+            throw new InvalidOperationException(
+                "This wall shot has been deleted.");
+        }
+
+        double? currentDistance =
+            correction?.Distance ?? original.Distance;
+
+        double? currentCompass =
+            correction?.Compass ?? original.Compass;
+
+        double? currentInclination =
+            correction?.Inclination ?? original.Inclination;
+
+        if (currentDistance == distance &&
+            currentCompass == compass &&
+            currentInclination == inclination)
         {
             return;
         }
 
-        added.Distance = distance;
+        if (correction == null)
+        {
+            correction = new SurveyCorrection
+            {
+                ProjectId = original.ProjectId,
 
-        added.Compass = compass;
+                SurveyShotId = original.Id
+            };
 
-        added.Inclination = inclination;
+            _sessionCorrections.Corrections.Add(correction);
+        }
+
+        correction.Distance =
+            distance == original.Distance
+                ? null
+                : distance;
+
+        correction.Compass =
+            compass == original.Compass
+                ? null
+                : compass;
+
+        correction.Inclination =
+            inclination == original.Inclination
+                ? null
+                : inclination;
+
+        if (correction.Distance == null &&
+            correction.Compass == null &&
+            correction.Inclination == null)
+        {
+            _sessionCorrections.Corrections.Remove(correction);
+        }
 
         UpdateSessionChanges();
-
-        return;
     }
 
-    // Otherwise, find the original wall shot.
-
-    var original = _originalShots.FirstOrDefault(s =>
-        s.IsWallShot &&
-        s.To == wallShotName);
-
-    if (original == null)
+    public void AddWallShot(
+        string stationName,
+        string wallShotName,
+        double distance,
+        double compass,
+        double inclination,
+        string notes)
     {
-        throw new InvalidOperationException(
-            "Wall shot was not found.");
-    }
-
-    var correction = _sessionCorrections.Corrections
-        .FirstOrDefault(c =>
-            c.SurveyShotId == original.Id);
-
-    if (correction?.IsDeleted == true)
-    {
-        throw new InvalidOperationException(
-            "This wall shot has been deleted.");
-    }
-
-    double? currentDistance =
-        correction?.Distance ?? original.Distance;
-
-    double? currentCompass =
-        correction?.Compass ?? original.Compass;
-
-    double? currentInclination =
-        correction?.Inclination ?? original.Inclination;
-
-    if (currentDistance == distance &&
-        currentCompass == compass &&
-        currentInclination == inclination)
-    {
-        return;
-    }
-
-    if (correction == null)
-    {
-        correction = new SurveyCorrection
+        if (!CanEditCave)
         {
-            ProjectId = original.ProjectId,
+            throw new InvalidOperationException(
+                "Editing is not available in this viewer.");
+        }
 
-            SurveyShotId = original.Id
+        if (_originalShots == null ||
+            _sessionCorrections == null)
+        {
+            throw new InvalidOperationException(
+                "The editing session is not initialized.");
+        }
+
+        ValidateWallShotMeasurements(
+            distance,
+            compass,
+            inclination);
+
+        var parent = _originalShots.FirstOrDefault(s =>
+            s.IsRegularStation &&
+            s.To == stationName);
+
+        if (parent == null)
+        {
+            throw new InvalidOperationException(
+                "Parent station was not found.");
+        }
+
+        wallShotName = wallShotName.Trim();
+
+        if (string.IsNullOrWhiteSpace(wallShotName))
+        {
+            throw new InvalidOperationException(
+                "Enter a wall shot name.");
+        }
+
+        if (!wallShotName.Contains(
+                "ws",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Wall shot names must contain 'ws'.");
+        }
+
+        if (wallShotName.Contains(
+                "ap",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Wall shot names must not contain 'ap'.");
+        }
+
+        bool originalNameExists =
+            _originalShots.Any(s =>
+                string.Equals(
+                    s.To,
+                    wallShotName,
+                    StringComparison.OrdinalIgnoreCase));
+
+        bool addedNameExists =
+            _sessionCorrections.AddedWallShots.Any(s =>
+                string.Equals(
+                    s.Name,
+                    wallShotName,
+                    StringComparison.OrdinalIgnoreCase));
+
+        if (originalNameExists || addedNameExists)
+        {
+            throw new InvalidOperationException(
+                "This station or wall shot name already exists.");
+        }
+
+        var added = new AddedWallShot
+        {
+            ProjectId = parent.ProjectId,
+
+            ParentSurveyShotId = parent.Id,
+
+            WallShotKey = Guid.NewGuid().ToString("N"),
+
+            Name = wallShotName,
+
+            Distance = distance,
+
+            Compass = compass,
+
+            Inclination = inclination,
+
+            Notes = notes.Trim()
         };
 
-        _sessionCorrections.Corrections.Add(correction);
+        _sessionCorrections.AddedWallShots.Add(added);
+
+        UpdateSessionChanges();
     }
 
-    correction.Distance =
-        distance == original.Distance
-            ? null
-            : distance;
-
-    correction.Compass =
-        compass == original.Compass
-            ? null
-            : compass;
-
-    correction.Inclination =
-        inclination == original.Inclination
-            ? null
-            : inclination;
-
-    if (correction.Distance == null &&
-        correction.Compass == null &&
-        correction.Inclination == null)
-    {
-        _sessionCorrections.Corrections.Remove(correction);
-    }
-
-    UpdateSessionChanges();
-}
-    
-    public void AddWallShot(
-    string stationName,
-    string wallShotName,
-    double distance,
-    double compass,
-    double inclination,
-    string notes)
-{
-    if (!CanEditCave)
-    {
-        throw new InvalidOperationException(
-            "Editing is not available in this viewer.");
-    }
-
-    if (_originalShots == null ||
-        _sessionCorrections == null)
-    {
-        throw new InvalidOperationException(
-            "The editing session is not initialized.");
-    }
-
-    ValidateWallShotMeasurements(
-        distance,
-        compass,
-        inclination);
-
-    var parent = _originalShots.FirstOrDefault(s =>
-        s.IsRegularStation &&
-        s.To == stationName);
-
-    if (parent == null)
-    {
-        throw new InvalidOperationException(
-            "Parent station was not found.");
-    }
-
-    wallShotName = wallShotName.Trim();
-
-    if (string.IsNullOrWhiteSpace(wallShotName))
-    {
-        throw new InvalidOperationException(
-            "Enter a wall shot name.");
-    }
-
-    if (!wallShotName.Contains(
-            "ws",
-            StringComparison.OrdinalIgnoreCase))
-    {
-        throw new InvalidOperationException(
-            "Wall shot names must contain 'ws'.");
-    }
-    
-    if (wallShotName.Contains(
-            "ap",
-            StringComparison.OrdinalIgnoreCase))
-    {
-        throw new InvalidOperationException(
-            "Wall shot names must not contain 'ap'.");
-    }
-
-    bool originalNameExists =
-        _originalShots.Any(s =>
-            string.Equals(
-                s.To,
-                wallShotName,
-                StringComparison.OrdinalIgnoreCase));
-
-    bool addedNameExists =
-        _sessionCorrections.AddedWallShots.Any(s =>
-            string.Equals(
-                s.Name,
-                wallShotName,
-                StringComparison.OrdinalIgnoreCase));
-
-    if (originalNameExists || addedNameExists)
-    {
-        throw new InvalidOperationException(
-            "This station or wall shot name already exists.");
-    }
-
-    var added = new AddedWallShot
-    {
-        ProjectId = parent.ProjectId,
-
-        ParentSurveyShotId = parent.Id,
-
-        WallShotKey = Guid.NewGuid().ToString("N"),
-
-        Name = wallShotName,
-
-        Distance = distance,
-
-        Compass = compass,
-
-        Inclination = inclination,
-
-        Notes = notes.Trim()
-    };
-
-    _sessionCorrections.AddedWallShots.Add(added);
-
-    UpdateSessionChanges();
-}
-    
     public void DeleteWallShot(string wallShotName)
     {
         if (!CanEditCave)
@@ -979,117 +976,117 @@ public partial class CaveViewerViewModel : ObservableObject
 
         UpdateSessionChanges();
     }
-    
+
     public void AddAnchorPoint(
-    string stationName,
-    string anchorPointName,
-    double distance,
-    double compass,
-    double inclination,
-    string notes)
-{
-    if (!CanEditAnchors)
+        string stationName,
+        string anchorPointName,
+        double distance,
+        double compass,
+        double inclination,
+        string notes)
     {
-        throw new InvalidOperationException(
-            "Anchor editing is not available in this viewer.");
+        if (!CanEditAnchors)
+        {
+            throw new InvalidOperationException(
+                "Anchor editing is not available in this viewer.");
+        }
+
+        if (_srtBaseShots == null ||
+            _srtSessionChanges == null)
+        {
+            throw new InvalidOperationException(
+                "The SRT editing session is not initialized.");
+        }
+
+        ValidateWallShotMeasurements(
+            distance,
+            compass,
+            inclination);
+
+        if (distance <= 0)
+        {
+            throw new InvalidOperationException(
+                "Anchor distance must be greater than zero.");
+        }
+
+        var parent = _srtBaseShots.FirstOrDefault(s =>
+            s.IsRegularStation &&
+            s.To == stationName);
+
+        if (parent == null)
+        {
+            throw new InvalidOperationException(
+                "Parent station was not found.");
+        }
+
+        anchorPointName = anchorPointName.Trim();
+
+        if (string.IsNullOrWhiteSpace(anchorPointName))
+        {
+            throw new InvalidOperationException(
+                "Enter an anchor point name.");
+        }
+
+        if (!anchorPointName.Contains(
+                "ap",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Anchor point names must contain 'ap'.");
+        }
+
+        if (anchorPointName.Contains(
+                "ws",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Anchor point names must not contain 'ws'.");
+        }
+
+        bool originalNameExists =
+            _srtBaseShots.Any(s =>
+                string.Equals(
+                    s.To,
+                    anchorPointName,
+                    StringComparison.OrdinalIgnoreCase));
+
+        bool addedNameExists =
+            _srtSessionChanges.AddedAnchorPoints.Any(a =>
+                string.Equals(
+                    a.Name,
+                    anchorPointName,
+                    StringComparison.OrdinalIgnoreCase));
+
+        if (originalNameExists || addedNameExists)
+        {
+            throw new InvalidOperationException(
+                "This station or anchor point name already exists.");
+        }
+
+        var added = new AddedAnchorPoint
+        {
+            ProjectId = parent.ProjectId,
+
+            ParentSurveyShotId = parent.Id,
+
+            AnchorPointKey = Guid.NewGuid().ToString("N"),
+
+            Name = anchorPointName,
+
+            Distance = distance,
+
+            Compass = compass,
+
+            Inclination = inclination,
+
+            Notes = notes.Trim()
+        };
+
+        _srtSessionChanges.AddedAnchorPoints.Add(added);
+
+        UpdateSessionChanges();
     }
 
-    if (_srtBaseShots == null ||
-        _srtSessionChanges == null)
-    {
-        throw new InvalidOperationException(
-            "The SRT editing session is not initialized.");
-    }
-
-    ValidateWallShotMeasurements(
-        distance,
-        compass,
-        inclination);
-
-    if (distance <= 0)
-    {
-        throw new InvalidOperationException(
-            "Anchor distance must be greater than zero.");
-    }
-
-    var parent = _srtBaseShots.FirstOrDefault(s =>
-        s.IsRegularStation &&
-        s.To == stationName);
-
-    if (parent == null)
-    {
-        throw new InvalidOperationException(
-            "Parent station was not found.");
-    }
-
-    anchorPointName = anchorPointName.Trim();
-
-    if (string.IsNullOrWhiteSpace(anchorPointName))
-    {
-        throw new InvalidOperationException(
-            "Enter an anchor point name.");
-    }
-
-    if (!anchorPointName.Contains(
-            "ap",
-            StringComparison.OrdinalIgnoreCase))
-    {
-        throw new InvalidOperationException(
-            "Anchor point names must contain 'ap'.");
-    }
-
-    if (anchorPointName.Contains(
-            "ws",
-            StringComparison.OrdinalIgnoreCase))
-    {
-        throw new InvalidOperationException(
-            "Anchor point names must not contain 'ws'.");
-    }
-
-    bool originalNameExists =
-        _srtBaseShots.Any(s =>
-            string.Equals(
-                s.To,
-                anchorPointName,
-                StringComparison.OrdinalIgnoreCase));
-
-    bool addedNameExists =
-        _srtSessionChanges.AddedAnchorPoints.Any(a =>
-            string.Equals(
-                a.Name,
-                anchorPointName,
-                StringComparison.OrdinalIgnoreCase));
-
-    if (originalNameExists || addedNameExists)
-    {
-        throw new InvalidOperationException(
-            "This station or anchor point name already exists.");
-    }
-
-    var added = new AddedAnchorPoint
-    {
-        ProjectId = parent.ProjectId,
-
-        ParentSurveyShotId = parent.Id,
-
-        AnchorPointKey = Guid.NewGuid().ToString("N"),
-
-        Name = anchorPointName,
-
-        Distance = distance,
-
-        Compass = compass,
-
-        Inclination = inclination,
-
-        Notes = notes.Trim()
-    };
-
-    _srtSessionChanges.AddedAnchorPoints.Add(added);
-
-    UpdateSessionChanges();
-}
-    
     public void DeleteAnchorPoint(string anchorPointName)
     {
         if (!CanEditAnchors)
@@ -1149,7 +1146,7 @@ public partial class CaveViewerViewModel : ObservableObject
 
         UpdateSessionChanges();
     }
-    
+
     private async Task DeleteSavedDraftAsync()
     {
         if (_project == null ||
@@ -1184,7 +1181,7 @@ public partial class CaveViewerViewModel : ObservableObject
 
         UpdateEditorStatus();
     }
-    
+
     private async Task SaveEditorChangesAsync(bool isDraft)
     {
         if (!CanSaveEditorChanges || _project == null)
@@ -1367,7 +1364,7 @@ public partial class CaveViewerViewModel : ObservableObject
             _isLeaving = false;
         }
     }
-    
+
     private List<SurveyShot> GetCaveEditorShots()
     {
         if (_originalShots == null ||

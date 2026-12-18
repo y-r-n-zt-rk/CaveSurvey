@@ -23,52 +23,52 @@ public partial class ProjectionPreviewPage : ContentPage
                 projection.SvgContent));
 
         string html = $$"""
-            <!DOCTYPE html>
-            <html>
-            <head>
+                        <!DOCTYPE html>
+                        <html>
+                        <head>
 
-                <meta charset="utf-8">
+                            <meta charset="utf-8">
 
-                <meta
-                    name="viewport"
-                    content="width=device-width,
-                             initial-scale=1">
+                            <meta
+                                name="viewport"
+                                content="width=device-width,
+                                         initial-scale=1">
 
-                <style>
+                            <style>
 
-                    html, body {
-                        margin: 0;
-                        width: 100%;
-                        height: 100%;
-                        background: white;
-                    }
+                                html, body {
+                                    margin: 0;
+                                    width: 100%;
+                                    height: 100%;
+                                    background: white;
+                                }
 
-                    body {
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                    }
+                                body {
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                }
 
-                    img {
-                        display: block;
-                        width: 100%;
-                        height: 100%;
-                        object-fit: contain;
-                    }
+                                img {
+                                    display: block;
+                                    width: 100%;
+                                    height: 100%;
+                                    object-fit: contain;
+                                }
 
-                </style>
+                            </style>
 
-            </head>
+                        </head>
 
-            <body>
+                        <body>
 
-                <img
-                    src="data:image/svg+xml;base64,{{base64}}"
-                    alt="Cave projection">
+                            <img
+                                src="data:image/svg+xml;base64,{{base64}}"
+                                alt="Cave projection">
 
-            </body>
-            </html>
-            """;
+                        </body>
+                        </html>
+                        """;
 
         PreviewWebView.Source =
             new HtmlWebViewSource

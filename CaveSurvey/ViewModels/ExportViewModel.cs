@@ -1,10 +1,10 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using System.Collections.ObjectModel;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.Services;
-using System.Collections.ObjectModel;
 using CaveSurvey.Views;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CaveSurvey.ViewModels;
 
@@ -16,20 +16,14 @@ public partial class ExportViewModel : ObservableObject
 
     private CaveProject? _project;
 
-    [ObservableProperty]
-    private string projectName = "";
+    [ObservableProperty] private string projectName = "";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsNotBusy))] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool isBusy;
 
     public bool IsNotBusy => !IsBusy;
-    
-    public ObservableCollection<CaveProjection> Projections
-    {
-        get;
-    } = new();
+
+    public ObservableCollection<CaveProjection> Projections { get; } = new();
 
     public bool HasProjections =>
         Projections.Count > 0;
@@ -44,36 +38,28 @@ public partial class ExportViewModel : ObservableObject
 
     // OBJ export options.
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeWalls = true;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeWireframe;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeStations;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeCenterline;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeWallShotVectors;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeWallShotEndpoints;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeLrudVectors;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportObj))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanExportObj))]
     private bool includeLrudEndpoints;
 
     public bool CanExportObj =>
@@ -101,7 +87,7 @@ public partial class ExportViewModel : ObservableObject
 
         ProjectName = project.Name;
     }
-    
+
     public async Task LoadProjectionsAsync()
     {
         var project = _project;
@@ -353,7 +339,7 @@ public partial class ExportViewModel : ObservableObject
             IsBusy = false;
         }
     }
-    
+
     // SVG projection operations.
 
     [RelayCommand]
@@ -401,7 +387,7 @@ public partial class ExportViewModel : ObservableObject
             IsBusy = false;
         }
     }
-    
+
     [RelayCommand]
     private async Task RenameProjection(
         CaveProjection? projection)
@@ -456,7 +442,7 @@ public partial class ExportViewModel : ObservableObject
             IsBusy = false;
         }
     }
-    
+
     [RelayCommand]
     private async Task ExportProjection(
         CaveProjection? projection)
@@ -509,7 +495,7 @@ public partial class ExportViewModel : ObservableObject
             IsBusy = false;
         }
     }
-    
+
     [RelayCommand]
     private async Task DeleteProjection(
         CaveProjection? projection)

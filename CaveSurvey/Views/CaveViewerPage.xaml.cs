@@ -1,8 +1,7 @@
-
+using System.Text.Json;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.ViewModels;
-using System.Text.Json;
 
 namespace CaveSurvey.Views;
 
@@ -73,7 +72,7 @@ public partial class CaveViewerPage :
 
         base.OnDisappearing();
     }
-    
+
     protected override bool OnBackButtonPressed()
     {
         if (_isLoading ||
@@ -180,7 +179,7 @@ public partial class CaveViewerPage :
 
                     return;
                 }
-                
+
                 if (_viewModel.CanEditProjection)
                 {
                     if (request.Action == "saveProjection")

@@ -1,7 +1,7 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CaveSurvey.ViewModels;
 
@@ -16,29 +16,21 @@ public partial class ProjectDetailsViewModel : ObservableObject
     private ProjectDetailsMode _mode =
         ProjectDetailsMode.Create;
 
-    [ObservableProperty]
-    private string name = "";
+    [ObservableProperty] private string name = "";
 
-    [ObservableProperty]
-    private string location = "";
+    [ObservableProperty] private string location = "";
 
-    [ObservableProperty]
-    private string description = "";
+    [ObservableProperty] private string description = "";
 
-    [ObservableProperty]
-    private string importedFileName = "";
+    [ObservableProperty] private string importedFileName = "";
 
-    [ObservableProperty]
-    private string createdAt = "";
+    [ObservableProperty] private string createdAt = "";
 
-    [ObservableProperty]
-    private string updatedAt = "";
-    
-    [ObservableProperty]
-    private int importedRowCount;
+    [ObservableProperty] private string updatedAt = "";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+    [ObservableProperty] private int importedRowCount;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     private bool isBusy;
 
     public bool IsNotBusy => !IsBusy;
@@ -172,8 +164,10 @@ public partial class ProjectDetailsViewModel : ObservableObject
                 {
                     { "SelectedProjectId", project.Id },
 
-                    { "OpenSurveyEditor",
-                        _mode == ProjectDetailsMode.Create }
+                    {
+                        "OpenSurveyEditor",
+                        _mode == ProjectDetailsMode.Create
+                    }
                 };
 
             await Shell.Current.GoToAsync(

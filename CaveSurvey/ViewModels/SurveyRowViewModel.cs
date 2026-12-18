@@ -1,6 +1,6 @@
-using CommunityToolkit.Mvvm.ComponentModel;
 using CaveSurvey.Models;
 using CaveSurvey.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
 using static CaveSurvey.Services.SurveyInputService;
 
 namespace CaveSurvey.ViewModels;
@@ -9,38 +9,27 @@ public partial class SurveyRowViewModel : ObservableObject
 {
     public int Id { get; set; }
 
-    [ObservableProperty]
-    private int rowNumber;
+    [ObservableProperty] private int rowNumber;
 
-    [ObservableProperty]
-    private string from = "";
+    [ObservableProperty] private string from = "";
 
-    [ObservableProperty]
-    private string to = "";
+    [ObservableProperty] private string to = "";
 
-    [ObservableProperty]
-    private string distance = "";
+    [ObservableProperty] private string distance = "";
 
-    [ObservableProperty]
-    private string compass = "";
+    [ObservableProperty] private string compass = "";
 
-    [ObservableProperty]
-    private string inclination = "";
+    [ObservableProperty] private string inclination = "";
 
-    [ObservableProperty]
-    private string l = "";
+    [ObservableProperty] private string l = "";
 
-    [ObservableProperty]
-    private string r = "";
+    [ObservableProperty] private string r = "";
 
-    [ObservableProperty]
-    private string u = "";
+    [ObservableProperty] private string u = "";
 
-    [ObservableProperty]
-    private string d = "";
+    [ObservableProperty] private string d = "";
 
-    [ObservableProperty]
-    private string notes = "";
+    [ObservableProperty] private string notes = "";
 
     public static SurveyRowViewModel ConvertShot(
         SurveyShot shot)
@@ -106,9 +95,9 @@ public partial class SurveyRowViewModel : ObservableObject
 
             Notes = Notes
         };
-        
+
         ValidateShotType(shot, $"Row {RowNumber}");
-        
+
         ValidateMeasurements(shot, $"Row {RowNumber}");
 
         return shot;

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -22,15 +22,15 @@
 
                 <Label
                     Style="{StaticResource SubHeadline}"
-                    Text="{Binding PageTitle}"/>
+                    Text="{Binding PageTitle}" />
 
                 <Label
-                    Text="{Binding ProjectName}"/>
-                
+                    Text="{Binding ProjectName}" />
+
                 <Label
                     Text="{Binding EditorStatus}"
                     IsVisible="{Binding CanSaveEditorChanges}"
-                    FontSize="12"/>
+                    FontSize="12" />
 
             </VerticalStackLayout>
 
@@ -38,7 +38,7 @@
                 Grid.Column="1"
                 Style="{StaticResource NormalBut}"
                 Text="Back"
-                Command="{Binding BackCommand}"/>
+                Command="{Binding BackCommand}" />
 
         </Grid>
 
@@ -50,7 +50,7 @@
             HybridRoot="wwwroot"
             DefaultFile="viewer.html"
             HorizontalOptions="Fill"
-            VerticalOptions="Fill"/>
+            VerticalOptions="Fill" />
 
         <Grid
             Grid.Row="1"
@@ -61,7 +61,7 @@
             <ActivityIndicator
                 HorizontalOptions="Center"
                 VerticalOptions="Center"
-                IsRunning="{Binding IsBusy}"/>
+                IsRunning="{Binding IsBusy}" />
 
         </Grid>
 
@@ -72,7 +72,7 @@
             Padding="10"
             HorizontalTextAlignment="Center"
             FontSize="12"
-            Text="Rotate · Zoom · Pan"/>
+            Text="Rotate · Zoom · Pan" />
 
     </Grid>
 

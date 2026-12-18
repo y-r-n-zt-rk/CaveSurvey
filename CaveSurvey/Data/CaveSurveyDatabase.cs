@@ -1,5 +1,5 @@
-using SQLite;
 using CaveSurvey.Models;
+using SQLite;
 
 namespace CaveSurvey.Data;
 
@@ -8,7 +8,7 @@ public class CaveSurveyDatabase
     private SQLiteAsyncConnection? _database;
 
     private readonly SemaphoreSlim _initLock = new(1, 1);
-    
+
     public static CaveSurveyDatabase Instance { get; } = new();
 
     private CaveSurveyDatabase()
@@ -42,9 +42,9 @@ public class CaveSurveyDatabase
             await database.CreateTableAsync<AddedWallShot>();
 
             await database.CreateTableAsync<CaveEditState>();
-            
+
             await database.CreateTableAsync<CaveProjection>();
-            
+
             await database.CreateTableAsync<AddedAnchorPoint>();
 
             await database.CreateTableAsync<DeletedAnchorPoint>();
@@ -119,11 +119,11 @@ public class CaveSurveyDatabase
             connection.Execute(
                 "DELETE FROM SurveyShot WHERE ProjectId = ?",
                 project.Id);
-            
+
             connection.Execute(
                 "DELETE FROM CaveProjection WHERE ProjectId = ?",
                 project.Id);
-            
+
             connection.Execute(
                 "DELETE FROM AddedAnchorPoint WHERE ProjectId = ?",
                 project.Id);
@@ -155,7 +155,7 @@ public class CaveSurveyDatabase
             .OrderBy(s => s.RowOrder)
             .ToListAsync();
     }
-    
+
     public async Task SaveSurveyDataAsync(
         int projectId,
         List<SurveyShot> shots)
@@ -214,7 +214,7 @@ public class CaveSurveyDatabase
                                 AND ParentSurveyShotId = ?",
                         projectId,
                         existing.Id);
-                    
+
                     connection.Execute(
                         @"DELETE FROM AddedAnchorPoint
                                 WHERE ProjectId = ?
@@ -248,8 +248,7 @@ public class CaveSurveyDatabase
                 }
                 else
                 {
-                    var original = existingShots.First(
-                        s => s.Id == shot.Id);
+                    var original = existingShots.First(s => s.Id == shot.Id);
 
                     ReconcileSurveyRow(
                         connection,
@@ -259,7 +258,7 @@ public class CaveSurveyDatabase
                     connection.Update(shot);
                 }
             }
-            
+
             ValidateAddedPointNames(
                 connection,
                 projectId,
@@ -309,7 +308,7 @@ public class CaveSurveyDatabase
             throw;
         }
     }
-    
+
     // CAVE CORRECTION OPERATIONS
 
     public async Task<bool> HasCaveDraftAsync(
@@ -351,257 +350,256 @@ public class CaveSurveyDatabase
             AddedWallShots = addedWallShots
         };
     }
-    
+
     public async Task DeleteCaveDraftAsync(
         int projectId)
     {
         await Init();
 
-        await _database!.RunInTransactionAsync(
-            connection =>
-            {
-                connection.Execute(
-                    @"DELETE FROM SurveyCorrection
-                  WHERE ProjectId = ?
-                  AND IsDraft = 1",
-                    projectId);
-
-                connection.Execute(
-                    @"DELETE FROM AddedWallShot
-                  WHERE ProjectId = ?
-                  AND IsDraft = 1",
-                    projectId);
-
-                connection.InsertOrReplace(
-                    new CaveEditState
-                    {
-                        ProjectId = projectId,
-
-                        HasDraft = false
-                    });
-            });
-    }
-    
-    public async Task SaveCaveCorrectionsAsync(
-    int projectId,
-    CaveCorrections changes,
-    bool isDraft)
-{
-    await Init();
-
-    await _database!.RunInTransactionAsync(connection =>
-    {
-        var project = connection.Find<CaveProject>(
-            projectId);
-
-        if (project == null)
+        await _database!.RunInTransactionAsync(connection =>
         {
-            throw new InvalidOperationException(
-                "Project was not found.");
-        }
-
-        var originalShots = connection
-            .Table<SurveyShot>()
-            .Where(s => s.ProjectId == projectId)
-            .ToList()
-            .ToDictionary(s => s.Id);
-
-        var correctedIds = new HashSet<int>();
-
-        foreach (var correction in changes.Corrections)
-        {
-            if (!originalShots.TryGetValue(
-                    correction.SurveyShotId,
-                    out var original))
-            {
-                throw new InvalidOperationException(
-                    "Original survey row was not found.");
-            }
-
-            if (!correctedIds.Add(correction.SurveyShotId))
-            {
-                throw new InvalidOperationException(
-                    "Duplicate survey correction.");
-            }
-            
-            if (original.IsAnchorPoint)
-            {
-                throw new InvalidOperationException(
-                    "Anchor points cannot have cave corrections.");
-            }
-
-            bool hasLrudCorrection =
-                correction.L.HasValue ||
-                correction.R.HasValue ||
-                correction.U.HasValue ||
-                correction.D.HasValue;
-
-            bool hasWallShotCorrection =
-                correction.Distance.HasValue ||
-                correction.Compass.HasValue ||
-                correction.Inclination.HasValue ||
-                correction.IsDeleted;
-
-            if (original.IsWallShot && hasLrudCorrection)
-            {
-                throw new InvalidOperationException(
-                    "Wall shots cannot have LRUD corrections.");
-            }
-
-            if (!original.IsWallShot && hasWallShotCorrection)
-            {
-                throw new InvalidOperationException(
-                    "Regular survey shots cannot be modified.");
-            }
-
-            ValidateCorrectionDistance(correction.L);
-            ValidateCorrectionDistance(correction.R);
-            ValidateCorrectionDistance(correction.U);
-            ValidateCorrectionDistance(correction.D);
-
-            ValidateCorrectionDistance(correction.Distance);
-
-            ValidateCorrectionAngle(
-                correction.Compass, 0, 360);
-
-            ValidateCorrectionAngle(
-                correction.Inclination, -90, 90);
-        }
-
-        var wallShotKeys = new HashSet<string>();
-
-        foreach (var wallShot in changes.AddedWallShots)
-        {
-            if (!originalShots.TryGetValue(
-                    wallShot.ParentSurveyShotId,
-                    out var parent) ||
-                !parent.IsRegularStation ||
-                string.IsNullOrWhiteSpace(parent.To))
-            {
-                throw new InvalidOperationException(
-                    "Invalid wall shot parent station.");
-            }
-
-            if (string.IsNullOrWhiteSpace(wallShot.WallShotKey) ||
-                !wallShotKeys.Add(wallShot.WallShotKey))
-            {
-                throw new InvalidOperationException(
-                    "Invalid or duplicate wall shot key.");
-            }
-
-            if (string.IsNullOrWhiteSpace(wallShot.Name) ||
-                !wallShot.Name.Contains(
-                    "ws",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    "Wall shot names must contain 'ws'.");
-            }
-            
-            if (wallShot.Name.Contains(
-                    "ap",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    "Wall shot names must not contain 'ap'.");
-            }
-
-            ValidateCorrectionDistance(wallShot.Distance);
-
-            ValidateCorrectionAngle(
-                wallShot.Compass, 0, 360);
-
-            ValidateCorrectionAngle(
-                wallShot.Inclination, -90, 90);
-        }
-
-        // Replace the selected version.
-
-        connection.Execute(
-            @"DELETE FROM SurveyCorrection
-              WHERE ProjectId = ? AND IsDraft = ?",
-            projectId,
-            isDraft ? 1 : 0);
-
-        connection.Execute(
-            @"DELETE FROM AddedWallShot
-              WHERE ProjectId = ? AND IsDraft = ?",
-            projectId,
-            isDraft ? 1 : 0);
-
-        foreach (var correction in changes.Corrections)
-        {
-            connection.Insert(new SurveyCorrection
-            {
-                ProjectId = projectId,
-
-                SurveyShotId = correction.SurveyShotId,
-
-                IsDraft = isDraft,
-
-                L = correction.L,
-                R = correction.R,
-                U = correction.U,
-                D = correction.D,
-
-                Distance = correction.Distance,
-                Compass = correction.Compass,
-                Inclination = correction.Inclination,
-
-                IsDeleted = correction.IsDeleted
-            });
-        }
-
-        foreach (var wallShot in changes.AddedWallShots)
-        {
-            connection.Insert(new AddedWallShot
-            {
-                ProjectId = projectId,
-
-                ParentSurveyShotId =
-                    wallShot.ParentSurveyShotId,
-
-                WallShotKey = wallShot.WallShotKey,
-
-                IsDraft = isDraft,
-
-                Name = wallShot.Name,
-
-                Distance = wallShot.Distance,
-                Compass = wallShot.Compass,
-                Inclination = wallShot.Inclination,
-
-                Notes = wallShot.Notes
-            });
-        }
-
-        if (!isDraft)
-        {
-            // Applying changes clears the saved draft.
-
             connection.Execute(
                 @"DELETE FROM SurveyCorrection
-                  WHERE ProjectId = ? AND IsDraft = 1",
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
                 projectId);
 
             connection.Execute(
                 @"DELETE FROM AddedWallShot
-                  WHERE ProjectId = ? AND IsDraft = 1",
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
                 projectId);
 
-            project.UpdatedAt = DateTime.Now;
+            connection.InsertOrReplace(
+                new CaveEditState
+                {
+                    ProjectId = projectId,
 
-            connection.Update(project);
-        }
-
-        connection.InsertOrReplace(new CaveEditState
-        {
-            ProjectId = projectId,
-            HasDraft = isDraft
+                    HasDraft = false
+                });
         });
-    });
-}
-    
+    }
+
+    public async Task SaveCaveCorrectionsAsync(
+        int projectId,
+        CaveCorrections changes,
+        bool isDraft)
+    {
+        await Init();
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            var project = connection.Find<CaveProject>(
+                projectId);
+
+            if (project == null)
+            {
+                throw new InvalidOperationException(
+                    "Project was not found.");
+            }
+
+            var originalShots = connection
+                .Table<SurveyShot>()
+                .Where(s => s.ProjectId == projectId)
+                .ToList()
+                .ToDictionary(s => s.Id);
+
+            var correctedIds = new HashSet<int>();
+
+            foreach (var correction in changes.Corrections)
+            {
+                if (!originalShots.TryGetValue(
+                        correction.SurveyShotId,
+                        out var original))
+                {
+                    throw new InvalidOperationException(
+                        "Original survey row was not found.");
+                }
+
+                if (!correctedIds.Add(correction.SurveyShotId))
+                {
+                    throw new InvalidOperationException(
+                        "Duplicate survey correction.");
+                }
+
+                if (original.IsAnchorPoint)
+                {
+                    throw new InvalidOperationException(
+                        "Anchor points cannot have cave corrections.");
+                }
+
+                bool hasLrudCorrection =
+                    correction.L.HasValue ||
+                    correction.R.HasValue ||
+                    correction.U.HasValue ||
+                    correction.D.HasValue;
+
+                bool hasWallShotCorrection =
+                    correction.Distance.HasValue ||
+                    correction.Compass.HasValue ||
+                    correction.Inclination.HasValue ||
+                    correction.IsDeleted;
+
+                if (original.IsWallShot && hasLrudCorrection)
+                {
+                    throw new InvalidOperationException(
+                        "Wall shots cannot have LRUD corrections.");
+                }
+
+                if (!original.IsWallShot && hasWallShotCorrection)
+                {
+                    throw new InvalidOperationException(
+                        "Regular survey shots cannot be modified.");
+                }
+
+                ValidateCorrectionDistance(correction.L);
+                ValidateCorrectionDistance(correction.R);
+                ValidateCorrectionDistance(correction.U);
+                ValidateCorrectionDistance(correction.D);
+
+                ValidateCorrectionDistance(correction.Distance);
+
+                ValidateCorrectionAngle(
+                    correction.Compass, 0, 360);
+
+                ValidateCorrectionAngle(
+                    correction.Inclination, -90, 90);
+            }
+
+            var wallShotKeys = new HashSet<string>();
+
+            foreach (var wallShot in changes.AddedWallShots)
+            {
+                if (!originalShots.TryGetValue(
+                        wallShot.ParentSurveyShotId,
+                        out var parent) ||
+                    !parent.IsRegularStation ||
+                    string.IsNullOrWhiteSpace(parent.To))
+                {
+                    throw new InvalidOperationException(
+                        "Invalid wall shot parent station.");
+                }
+
+                if (string.IsNullOrWhiteSpace(wallShot.WallShotKey) ||
+                    !wallShotKeys.Add(wallShot.WallShotKey))
+                {
+                    throw new InvalidOperationException(
+                        "Invalid or duplicate wall shot key.");
+                }
+
+                if (string.IsNullOrWhiteSpace(wallShot.Name) ||
+                    !wallShot.Name.Contains(
+                        "ws",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Wall shot names must contain 'ws'.");
+                }
+
+                if (wallShot.Name.Contains(
+                        "ap",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Wall shot names must not contain 'ap'.");
+                }
+
+                ValidateCorrectionDistance(wallShot.Distance);
+
+                ValidateCorrectionAngle(
+                    wallShot.Compass, 0, 360);
+
+                ValidateCorrectionAngle(
+                    wallShot.Inclination, -90, 90);
+            }
+
+            // Replace the selected version.
+
+            connection.Execute(
+                @"DELETE FROM SurveyCorrection
+              WHERE ProjectId = ? AND IsDraft = ?",
+                projectId,
+                isDraft ? 1 : 0);
+
+            connection.Execute(
+                @"DELETE FROM AddedWallShot
+              WHERE ProjectId = ? AND IsDraft = ?",
+                projectId,
+                isDraft ? 1 : 0);
+
+            foreach (var correction in changes.Corrections)
+            {
+                connection.Insert(new SurveyCorrection
+                {
+                    ProjectId = projectId,
+
+                    SurveyShotId = correction.SurveyShotId,
+
+                    IsDraft = isDraft,
+
+                    L = correction.L,
+                    R = correction.R,
+                    U = correction.U,
+                    D = correction.D,
+
+                    Distance = correction.Distance,
+                    Compass = correction.Compass,
+                    Inclination = correction.Inclination,
+
+                    IsDeleted = correction.IsDeleted
+                });
+            }
+
+            foreach (var wallShot in changes.AddedWallShots)
+            {
+                connection.Insert(new AddedWallShot
+                {
+                    ProjectId = projectId,
+
+                    ParentSurveyShotId =
+                        wallShot.ParentSurveyShotId,
+
+                    WallShotKey = wallShot.WallShotKey,
+
+                    IsDraft = isDraft,
+
+                    Name = wallShot.Name,
+
+                    Distance = wallShot.Distance,
+                    Compass = wallShot.Compass,
+                    Inclination = wallShot.Inclination,
+
+                    Notes = wallShot.Notes
+                });
+            }
+
+            if (!isDraft)
+            {
+                // Applying changes clears the saved draft.
+
+                connection.Execute(
+                    @"DELETE FROM SurveyCorrection
+                  WHERE ProjectId = ? AND IsDraft = 1",
+                    projectId);
+
+                connection.Execute(
+                    @"DELETE FROM AddedWallShot
+                  WHERE ProjectId = ? AND IsDraft = 1",
+                    projectId);
+
+                project.UpdatedAt = DateTime.Now;
+
+                connection.Update(project);
+            }
+
+            connection.InsertOrReplace(new CaveEditState
+            {
+                ProjectId = projectId,
+                HasDraft = isDraft
+            });
+        });
+    }
+
     // SRT EDITOR OPERATIONS
 
     public async Task<bool> HasSrtDraftAsync(
@@ -616,7 +614,7 @@ public class CaveSurveyDatabase
 
         return state?.HasDraft == true;
     }
-    
+
     public async Task<SrtChanges> GetSrtChangesAsync(
         int projectId,
         bool isDraft)
@@ -644,225 +642,224 @@ public class CaveSurveyDatabase
             DeletedAnchorPoints = deletedAnchors
         };
     }
-    
+
     public async Task DeleteSrtDraftAsync(
         int projectId)
     {
         await Init();
 
-        await _database!.RunInTransactionAsync(
-            connection =>
-            {
-                connection.Execute(
-                    @"DELETE FROM AddedAnchorPoint
-                  WHERE ProjectId = ?
-                  AND IsDraft = 1",
-                    projectId);
-
-                connection.Execute(
-                    @"DELETE FROM DeletedAnchorPoint
-                  WHERE ProjectId = ?
-                  AND IsDraft = 1",
-                    projectId);
-
-                connection.InsertOrReplace(
-                    new SrtEditState
-                    {
-                        ProjectId = projectId,
-
-                        HasDraft = false
-                    });
-            });
-    }
-    
-    public async Task SaveSrtChangesAsync(
-    int projectId,
-    SrtChanges changes,
-    bool isDraft)
-{
-    await Init();
-
-    await _database!.RunInTransactionAsync(connection =>
-    {
-        var project = connection.Find<CaveProject>(
-            projectId);
-
-        if (project == null)
+        await _database!.RunInTransactionAsync(connection =>
         {
-            throw new InvalidOperationException(
-                "Project was not found.");
-        }
-
-        var originalShots = connection
-            .Table<SurveyShot>()
-            .Where(s => s.ProjectId == projectId)
-            .ToList()
-            .ToDictionary(s => s.Id);
-
-        // Validate deleted imported anchors.
-
-        var deletedIds = new HashSet<int>();
-
-        foreach (var deleted in changes.DeletedAnchorPoints)
-        {
-            if (!originalShots.TryGetValue(
-                    deleted.SurveyShotId,
-                    out var original) ||
-                !original.IsAnchorPoint ||
-                original.IsWallShot)
-            {
-                throw new InvalidOperationException(
-                    "Original anchor point was not found.");
-            }
-
-            if (!deletedIds.Add(deleted.SurveyShotId))
-            {
-                throw new InvalidOperationException(
-                    "Duplicate anchor deletion.");
-            }
-        }
-
-        // Reserve original survey endpoint names.
-
-        var usedNames = originalShots.Values
-            .Select(s => s.To)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        // Validate newly created anchors.
-
-        var anchorKeys = new HashSet<string>();
-
-        foreach (var anchor in changes.AddedAnchorPoints)
-        {
-            if (!originalShots.TryGetValue(
-                    anchor.ParentSurveyShotId,
-                    out var parent) ||
-                !parent.IsRegularStation ||
-                string.IsNullOrWhiteSpace(parent.To))
-            {
-                throw new InvalidOperationException(
-                    "Invalid anchor parent station.");
-            }
-
-            if (string.IsNullOrWhiteSpace(
-                    anchor.AnchorPointKey) ||
-                !anchorKeys.Add(anchor.AnchorPointKey))
-            {
-                throw new InvalidOperationException(
-                    "Invalid or duplicate anchor key.");
-            }
-
-            if (string.IsNullOrWhiteSpace(anchor.Name) ||
-                !anchor.Name.Contains(
-                    "ap",
-                    StringComparison.OrdinalIgnoreCase) ||
-                anchor.Name.Contains(
-                    "ws",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    "Anchor names must contain 'ap' " +
-                    "and must not contain 'ws'.");
-            }
-
-            if (!usedNames.Add(anchor.Name))
-            {
-                throw new InvalidOperationException(
-                    $"Duplicate anchor name: {anchor.Name}");
-            }
-
-            ValidateCorrectionDistance(anchor.Distance);
-
-            ValidateCorrectionAngle(
-                anchor.Compass, 0, 360);
-
-            ValidateCorrectionAngle(
-                anchor.Inclination, -90, 90);
-        }
-
-        // Replace the selected version.
-
-        connection.Execute(
-            @"DELETE FROM AddedAnchorPoint
-              WHERE ProjectId = ? AND IsDraft = ?",
-            projectId,
-            isDraft ? 1 : 0);
-
-        connection.Execute(
-            @"DELETE FROM DeletedAnchorPoint
-              WHERE ProjectId = ? AND IsDraft = ?",
-            projectId,
-            isDraft ? 1 : 0);
-
-        // Save added anchors.
-
-        foreach (var anchor in changes.AddedAnchorPoints)
-        {
-            connection.Insert(new AddedAnchorPoint
-            {
-                ProjectId = projectId,
-
-                ParentSurveyShotId =
-                    anchor.ParentSurveyShotId,
-
-                AnchorPointKey = anchor.AnchorPointKey,
-
-                IsDraft = isDraft,
-
-                Name = anchor.Name,
-
-                Distance = anchor.Distance,
-
-                Compass = anchor.Compass,
-
-                Inclination = anchor.Inclination,
-
-                Notes = anchor.Notes
-            });
-        }
-
-        // Save deleted imported anchors.
-
-        foreach (var deleted in changes.DeletedAnchorPoints)
-        {
-            connection.Insert(new DeletedAnchorPoint
-            {
-                ProjectId = projectId,
-
-                SurveyShotId = deleted.SurveyShotId,
-
-                IsDraft = isDraft
-            });
-        }
-
-        if (!isDraft)
-        {
-            // Applying changes clears the saved draft.
-
             connection.Execute(
                 @"DELETE FROM AddedAnchorPoint
-                  WHERE ProjectId = ? AND IsDraft = 1",
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
                 projectId);
 
             connection.Execute(
                 @"DELETE FROM DeletedAnchorPoint
-                  WHERE ProjectId = ? AND IsDraft = 1",
+                  WHERE ProjectId = ?
+                  AND IsDraft = 1",
                 projectId);
 
-            project.UpdatedAt = DateTime.Now;
+            connection.InsertOrReplace(
+                new SrtEditState
+                {
+                    ProjectId = projectId,
 
-            connection.Update(project);
-        }
-
-        connection.InsertOrReplace(new SrtEditState
-        {
-            ProjectId = projectId,
-
-            HasDraft = isDraft
+                    HasDraft = false
+                });
         });
-    });
-}
-    
+    }
+
+    public async Task SaveSrtChangesAsync(
+        int projectId,
+        SrtChanges changes,
+        bool isDraft)
+    {
+        await Init();
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            var project = connection.Find<CaveProject>(
+                projectId);
+
+            if (project == null)
+            {
+                throw new InvalidOperationException(
+                    "Project was not found.");
+            }
+
+            var originalShots = connection
+                .Table<SurveyShot>()
+                .Where(s => s.ProjectId == projectId)
+                .ToList()
+                .ToDictionary(s => s.Id);
+
+            // Validate deleted imported anchors.
+
+            var deletedIds = new HashSet<int>();
+
+            foreach (var deleted in changes.DeletedAnchorPoints)
+            {
+                if (!originalShots.TryGetValue(
+                        deleted.SurveyShotId,
+                        out var original) ||
+                    !original.IsAnchorPoint ||
+                    original.IsWallShot)
+                {
+                    throw new InvalidOperationException(
+                        "Original anchor point was not found.");
+                }
+
+                if (!deletedIds.Add(deleted.SurveyShotId))
+                {
+                    throw new InvalidOperationException(
+                        "Duplicate anchor deletion.");
+                }
+            }
+
+            // Reserve original survey endpoint names.
+
+            var usedNames = originalShots.Values
+                .Select(s => s.To)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            // Validate newly created anchors.
+
+            var anchorKeys = new HashSet<string>();
+
+            foreach (var anchor in changes.AddedAnchorPoints)
+            {
+                if (!originalShots.TryGetValue(
+                        anchor.ParentSurveyShotId,
+                        out var parent) ||
+                    !parent.IsRegularStation ||
+                    string.IsNullOrWhiteSpace(parent.To))
+                {
+                    throw new InvalidOperationException(
+                        "Invalid anchor parent station.");
+                }
+
+                if (string.IsNullOrWhiteSpace(
+                        anchor.AnchorPointKey) ||
+                    !anchorKeys.Add(anchor.AnchorPointKey))
+                {
+                    throw new InvalidOperationException(
+                        "Invalid or duplicate anchor key.");
+                }
+
+                if (string.IsNullOrWhiteSpace(anchor.Name) ||
+                    !anchor.Name.Contains(
+                        "ap",
+                        StringComparison.OrdinalIgnoreCase) ||
+                    anchor.Name.Contains(
+                        "ws",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Anchor names must contain 'ap' " +
+                        "and must not contain 'ws'.");
+                }
+
+                if (!usedNames.Add(anchor.Name))
+                {
+                    throw new InvalidOperationException(
+                        $"Duplicate anchor name: {anchor.Name}");
+                }
+
+                ValidateCorrectionDistance(anchor.Distance);
+
+                ValidateCorrectionAngle(
+                    anchor.Compass, 0, 360);
+
+                ValidateCorrectionAngle(
+                    anchor.Inclination, -90, 90);
+            }
+
+            // Replace the selected version.
+
+            connection.Execute(
+                @"DELETE FROM AddedAnchorPoint
+              WHERE ProjectId = ? AND IsDraft = ?",
+                projectId,
+                isDraft ? 1 : 0);
+
+            connection.Execute(
+                @"DELETE FROM DeletedAnchorPoint
+              WHERE ProjectId = ? AND IsDraft = ?",
+                projectId,
+                isDraft ? 1 : 0);
+
+            // Save added anchors.
+
+            foreach (var anchor in changes.AddedAnchorPoints)
+            {
+                connection.Insert(new AddedAnchorPoint
+                {
+                    ProjectId = projectId,
+
+                    ParentSurveyShotId =
+                        anchor.ParentSurveyShotId,
+
+                    AnchorPointKey = anchor.AnchorPointKey,
+
+                    IsDraft = isDraft,
+
+                    Name = anchor.Name,
+
+                    Distance = anchor.Distance,
+
+                    Compass = anchor.Compass,
+
+                    Inclination = anchor.Inclination,
+
+                    Notes = anchor.Notes
+                });
+            }
+
+            // Save deleted imported anchors.
+
+            foreach (var deleted in changes.DeletedAnchorPoints)
+            {
+                connection.Insert(new DeletedAnchorPoint
+                {
+                    ProjectId = projectId,
+
+                    SurveyShotId = deleted.SurveyShotId,
+
+                    IsDraft = isDraft
+                });
+            }
+
+            if (!isDraft)
+            {
+                // Applying changes clears the saved draft.
+
+                connection.Execute(
+                    @"DELETE FROM AddedAnchorPoint
+                  WHERE ProjectId = ? AND IsDraft = 1",
+                    projectId);
+
+                connection.Execute(
+                    @"DELETE FROM DeletedAnchorPoint
+                  WHERE ProjectId = ? AND IsDraft = 1",
+                    projectId);
+
+                project.UpdatedAt = DateTime.Now;
+
+                connection.Update(project);
+            }
+
+            connection.InsertOrReplace(new SrtEditState
+            {
+                ProjectId = projectId,
+
+                HasDraft = isDraft
+            });
+        });
+    }
+
     // PROJECTION OPERATIONS
 
     public async Task<CaveProjection> SaveProjectionAsync(
@@ -921,7 +918,7 @@ public class CaveSurveyDatabase
 
         return projection;
     }
-    
+
     public async Task<List<CaveProjection>> GetProjectionsAsync(
         int projectId)
     {
@@ -933,7 +930,7 @@ public class CaveSurveyDatabase
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
     }
-    
+
     public async Task<CaveProjection?> GetProjectionAsync(
         int projectId,
         int projectionId)
@@ -947,7 +944,7 @@ public class CaveSurveyDatabase
                 p.Id == projectionId)
             .FirstOrDefaultAsync();
     }
-    
+
     public async Task RenameProjectionAsync(
         int projectId,
         int projectionId,
@@ -999,7 +996,7 @@ public class CaveSurveyDatabase
             connection.Update(projection);
         });
     }
-    
+
     public async Task DeleteProjectionAsync(
         int projectId,
         int projectionId)
@@ -1028,7 +1025,7 @@ public class CaveSurveyDatabase
 
         return shot;
     }
-    
+
     private static void ValidateCorrectionDistance(
         double? value)
     {
@@ -1160,7 +1157,7 @@ public class CaveSurveyDatabase
                 original.Id);
         }
     }
-    
+
     private static void ValidateAddedPointNames(
         SQLiteConnection connection,
         int projectId,

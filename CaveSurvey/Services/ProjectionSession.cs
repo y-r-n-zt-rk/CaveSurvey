@@ -108,8 +108,7 @@ public class ProjectionSession
             if (!includeDownstream)
                 continue;
 
-            foreach (var shot in SurveyLegs.Where(
-                         s => s.From == name))
+            foreach (var shot in SurveyLegs.Where(s => s.From == name))
             {
                 pending.Enqueue(shot.To);
             }
@@ -159,22 +158,20 @@ public class ProjectionSession
         return _compassOverrides.TryGetValue(
             stationName,
             out double compass)
-                ? compass
-                : null;
+            ? compass
+            : null;
     }
 
     private SurveyShot FindIncomingLeg(string stationName)
     {
-        return SurveyLegs.FirstOrDefault(
-                   s => s.To == stationName)
+        return SurveyLegs.FirstOrDefault(s => s.To == stationName)
                ?? throw new InvalidOperationException(
                    "The station has no incoming survey leg.");
     }
 
     private void UpdateFlattenedState()
     {
-        CompassFlattened = SurveyLegs.All(
-            s => _compassOverrides.ContainsKey(s.To));
+        CompassFlattened = SurveyLegs.All(s => _compassOverrides.ContainsKey(s.To));
     }
 
     private static void ValidateCompass(double? compass)

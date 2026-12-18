@@ -4,14 +4,11 @@ namespace CaveSurvey.Models;
 
 public class AddedWallShot
 {
-    [PrimaryKey, AutoIncrement]
-    public int Id { get; set; }
+    [PrimaryKey, AutoIncrement] public int Id { get; set; }
 
-    [Indexed]
-    public int ProjectId { get; set; }
+    [Indexed] public int ProjectId { get; set; }
 
-    [Indexed]
-    public int ParentSurveyShotId { get; set; }
+    [Indexed] public int ParentSurveyShotId { get; set; }
 
     public string WallShotKey { get; set; } =
         Guid.NewGuid().ToString("N");

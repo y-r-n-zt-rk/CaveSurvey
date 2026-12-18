@@ -4,14 +4,11 @@ namespace CaveSurvey.Models;
 
 public class SurveyCorrection
 {
-    [PrimaryKey, AutoIncrement]
-    public int Id { get; set; }
+    [PrimaryKey, AutoIncrement] public int Id { get; set; }
 
-    [Indexed]
-    public int ProjectId { get; set; }
+    [Indexed] public int ProjectId { get; set; }
 
-    [Indexed]
-    public int SurveyShotId { get; set; }
+    [Indexed] public int SurveyShotId { get; set; }
 
     public bool IsDraft { get; set; }
 
