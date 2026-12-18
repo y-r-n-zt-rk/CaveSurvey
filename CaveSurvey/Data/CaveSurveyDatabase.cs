@@ -248,9 +248,22 @@ public class CaveSurveyDatabase
                 }
                 else
                 {
+                    var original = existingShots.First(
+                        s => s.Id == shot.Id);
+
+                    ReconcileSurveyRow(
+                        connection,
+                        original,
+                        shot);
+
                     connection.Update(shot);
                 }
             }
+            
+            ValidateAddedPointNames(
+                connection,
+                projectId,
+                shots);
 
             project.UpdatedAt = DateTime.Now;
 
@@ -1044,6 +1057,139 @@ public class CaveSurveyDatabase
         {
             throw new InvalidOperationException(
                 $"Angle must be between {minimum} and {maximum}.");
+        }
+    }
+
+    private static void ReconcileSurveyRow(
+        SQLiteConnection connection,
+        SurveyShot original,
+        SurveyShot updated)
+    {
+        bool changed =
+            original.From != updated.From ||
+            original.To != updated.To ||
+            original.Distance != updated.Distance ||
+            original.Compass != updated.Compass ||
+            original.Inclination != updated.Inclination ||
+            original.L != updated.L ||
+            original.R != updated.R ||
+            original.U != updated.U ||
+            original.D != updated.D;
+
+        if (!changed)
+            return;
+
+        bool typeChanged =
+            original.IsWallShot != updated.IsWallShot ||
+            original.IsAnchorPoint != updated.IsAnchorPoint;
+
+        var corrections = connection
+            .Table<SurveyCorrection>()
+            .Where(c =>
+                c.ProjectId == original.ProjectId &&
+                c.SurveyShotId == original.Id)
+            .ToList();
+
+        foreach (var correction in corrections)
+        {
+            if (typeChanged)
+            {
+                connection.Delete(correction);
+                continue;
+            }
+
+            if (original.L != updated.L)
+                correction.L = null;
+
+            if (original.R != updated.R)
+                correction.R = null;
+
+            if (original.U != updated.U)
+                correction.U = null;
+
+            if (original.D != updated.D)
+                correction.D = null;
+
+            if (original.Distance != updated.Distance)
+                correction.Distance = null;
+
+            if (original.Compass != updated.Compass)
+                correction.Compass = null;
+
+            if (original.Inclination != updated.Inclination)
+                correction.Inclination = null;
+
+            correction.IsDeleted = false;
+
+            bool hasCorrection =
+                correction.L.HasValue ||
+                correction.R.HasValue ||
+                correction.U.HasValue ||
+                correction.D.HasValue ||
+                correction.Distance.HasValue ||
+                correction.Compass.HasValue ||
+                correction.Inclination.HasValue;
+
+            if (hasCorrection)
+                connection.Update(correction);
+            else
+                connection.Delete(correction);
+        }
+
+        connection.Execute(
+            @"DELETE FROM DeletedAnchorPoint
+          WHERE ProjectId = ?
+          AND SurveyShotId = ?",
+            original.ProjectId,
+            original.Id);
+
+        if (!updated.IsRegularStation)
+        {
+            connection.Execute(
+                @"DELETE FROM AddedWallShot
+              WHERE ProjectId = ?
+              AND ParentSurveyShotId = ?",
+                original.ProjectId,
+                original.Id);
+
+            connection.Execute(
+                @"DELETE FROM AddedAnchorPoint
+              WHERE ProjectId = ?
+              AND ParentSurveyShotId = ?",
+                original.ProjectId,
+                original.Id);
+        }
+    }
+    
+    private static void ValidateAddedPointNames(
+        SQLiteConnection connection,
+        int projectId,
+        List<SurveyShot> shots)
+    {
+        var surveyNames = shots
+            .Select(s => s.To)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var wallShotNames = connection
+            .Table<AddedWallShot>()
+            .Where(s => s.ProjectId == projectId)
+            .ToList()
+            .Select(s => s.Name);
+
+        var anchorNames = connection
+            .Table<AddedAnchorPoint>()
+            .Where(a => a.ProjectId == projectId)
+            .ToList()
+            .Select(a => a.Name);
+
+        foreach (var name in wallShotNames.Concat(anchorNames))
+        {
+            if (surveyNames.Contains(name))
+            {
+                throw new InvalidOperationException(
+                    $"The name '{name}' is already used by " +
+                    "a wall shot or anchor point created in an editor.");
+            }
         }
     }
 }

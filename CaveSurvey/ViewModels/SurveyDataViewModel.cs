@@ -233,6 +233,9 @@ public partial class SurveyDataViewModel : ObservableObject
                 shots.Add(
                     Rows[i].MakeShot(_project.Id, i));
             }
+            
+            if (!await ConfirmCorrectionChangesAsync())
+                return;
 
             await _database.SaveSurveyDataAsync(
                 _project.Id,
@@ -273,5 +276,43 @@ public partial class SurveyDataViewModel : ObservableObject
         }
 
         await Shell.Current.GoToAsync("..");
+    }
+    
+    private async Task<bool> ConfirmCorrectionChangesAsync()
+    {
+        if (_project == null || !HasUnsavedChanges)
+            return true;
+
+        int projectId = _project.Id;
+
+        var caveCorrections =
+            await _database.GetCaveCorrectionsAsync(
+                projectId,
+                false);
+
+        var srtChanges =
+            await _database.GetSrtChangesAsync(
+                projectId,
+                false);
+
+        bool hasCorrections =
+            caveCorrections.Corrections.Count > 0 ||
+            caveCorrections.AddedWallShots.Count > 0 ||
+            srtChanges.AddedAnchorPoints.Count > 0 ||
+            srtChanges.DeletedAnchorPoints.Count > 0 ||
+            await _database.HasCaveDraftAsync(projectId) ||
+            await _database.HasSrtDraftAsync(projectId);
+
+        if (!hasCorrections)
+            return true;
+
+        return await Shell.Current.DisplayAlertAsync(
+            "Existing editor changes",
+            "This project contains approved corrections or saved drafts.\n\n" +
+            "New survey measurements will replace conflicting corrections. " +
+            "Deleting or changing station types may also remove dependent " +
+            "wall shots and anchor points. Unrelated corrections will be kept.",
+            "Save changes",
+            "Cancel");
     }
 }
