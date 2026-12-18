@@ -27,6 +27,14 @@ public static class SurveyStatisticsService
 
         foreach (var shot in shots)
         {
+            bool measurementsValid =
+                SurveyInputService.GetMeasurementError(shot) == null;
+
+            if (!measurementsValid)
+            {
+                validGeometry = false;
+            }
+            
             // Validate endpoint names.
 
             if (string.IsNullOrWhiteSpace(shot.To) ||
@@ -72,7 +80,7 @@ public static class SurveyStatisticsService
 
             // Validate the measurements.
 
-            if (!IsCompleteShot(shot))
+            if (!measurementsValid || !IsCompleteShot(shot))
             {
                 validGeometry = false;
 
@@ -158,19 +166,8 @@ public static class SurveyStatisticsService
         return
             !string.IsNullOrWhiteSpace(shot.From) &&
             !string.IsNullOrWhiteSpace(shot.To) &&
-
             shot.Distance.HasValue &&
-            double.IsFinite(shot.Distance.Value) &&
-            shot.Distance.Value >= 0 &&
-
             shot.Compass.HasValue &&
-            double.IsFinite(shot.Compass.Value) &&
-            shot.Compass.Value >= 0 &&
-            shot.Compass.Value <= 360 &&
-
-            shot.Inclination.HasValue &&
-            double.IsFinite(shot.Inclination.Value) &&
-            shot.Inclination.Value >= -90 &&
-            shot.Inclination.Value <= 90;
+            shot.Inclination.HasValue;
     }
 }

@@ -111,6 +111,8 @@ public static class SurveyCsvService
             };
             
             ValidateShotType(shot, $"Line {lineNumber}");
+            
+            ValidateMeasurements(shot, $"Line {lineNumber}");
 
             shots.Add(shot);
         }

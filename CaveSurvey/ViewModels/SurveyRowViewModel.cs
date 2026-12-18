@@ -108,6 +108,8 @@ public partial class SurveyRowViewModel : ObservableObject
         };
         
         ValidateShotType(shot, $"Row {RowNumber}");
+        
+        ValidateMeasurements(shot, $"Row {RowNumber}");
 
         return shot;
     }
