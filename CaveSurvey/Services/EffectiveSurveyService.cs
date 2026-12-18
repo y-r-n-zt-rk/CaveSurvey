@@ -18,23 +18,12 @@ public class EffectiveSurveyService
     public async Task<List<SurveyShot>> GetApprovedShotsAsync(
         int projectId)
     {
-        var originalShots =
-            await _database.GetSurveyShotsAsync(projectId);
-
-        var caveCorrections =
-            await _database.GetCaveCorrectionsAsync(
-                projectId,
-                false);
+        var caveShots = await GetSrtBaseShotsAsync(projectId);
 
         var srtChanges =
             await _database.GetSrtChangesAsync(
                 projectId,
                 false);
-
-        var caveShots =
-            CaveCorrectionService.ApplyCorrections(
-                originalShots,
-                caveCorrections);
 
         return SrtCorrectionService.ApplyChanges(
             caveShots,

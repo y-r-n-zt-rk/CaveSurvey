@@ -150,9 +150,7 @@ public partial class CaveViewerViewModel : ObservableObject
                     UpdateEditorStatus();
                 }
 
-                shots = CaveCorrectionService.ApplyCorrections(
-                    _originalShots,
-                    _sessionCorrections);
+                shots = GetCaveEditorShots();
             }
             else if (CanEditAnchors)
             {
@@ -1204,10 +1202,7 @@ public partial class CaveViewerViewModel : ObservableObject
                     "The cave editing session is not initialized.");
             }
 
-            var effectiveShots =
-                CaveCorrectionService.ApplyCorrections(
-                    _originalShots,
-                    _sessionCorrections);
+            var effectiveShots = GetCaveEditorShots();
 
             var statistics =
                 SurveyStatisticsService.Calculate(
@@ -1269,107 +1264,123 @@ public partial class CaveViewerViewModel : ObservableObject
     }
 
     public async Task RequestBackAsync()
-{
-    if (IsBusy || _isLeaving)
-        return;
-
-    _isLeaving = true;
-
-    try
     {
-        if (CanSaveEditorChanges &&
-            (HasUnsavedChanges || HasSavedDraft))
+        if (IsBusy || _isLeaving)
+            return;
+
+        _isLeaving = true;
+
+        try
         {
-            var page = Shell.Current;
-
-            string choice;
-
-            if (HasUnsavedChanges)
+            if (CanSaveEditorChanges &&
+                (HasUnsavedChanges || HasSavedDraft))
             {
-                choice =
-                    await page.DisplayActionSheetAsync(
-                        "Unsaved changes",
-                        "Cancel",
-                        "Discard changes",
-                        "Apply changes to project",
-                        "Save changes in editor");
-            }
-            else
-            {
-                choice =
-                    await page.DisplayActionSheetAsync(
-                        "Saved draft",
-                        "Cancel",
-                        "Delete draft completely",
-                        "Apply changes to project",
-                        "Keep draft and exit");
-            }
+                var page = Shell.Current;
 
-            switch (choice)
-            {
-                case "Apply changes to project":
+                string choice;
 
-                    IsBusy = true;
+                if (HasUnsavedChanges)
+                {
+                    choice =
+                        await page.DisplayActionSheetAsync(
+                            "Unsaved changes",
+                            "Cancel",
+                            "Discard changes",
+                            "Apply changes to project",
+                            "Save changes in editor");
+                }
+                else
+                {
+                    choice =
+                        await page.DisplayActionSheetAsync(
+                            "Saved draft",
+                            "Cancel",
+                            "Delete draft completely",
+                            "Apply changes to project",
+                            "Keep draft and exit");
+                }
 
-                    await SaveEditorChangesAsync(false);
+                switch (choice)
+                {
+                    case "Apply changes to project":
 
-                    break;
+                        IsBusy = true;
 
-                case "Save changes in editor":
+                        await SaveEditorChangesAsync(false);
 
-                    IsBusy = true;
+                        break;
 
-                    await SaveEditorChangesAsync(true);
+                    case "Save changes in editor":
 
-                    break;
+                        IsBusy = true;
 
-                case "Discard changes":
+                        await SaveEditorChangesAsync(true);
 
-                    break;
+                        break;
 
-                case "Keep draft and exit":
+                    case "Discard changes":
 
-                    break;
+                        break;
 
-                case "Delete draft completely":
+                    case "Keep draft and exit":
 
-                    bool confirmed =
-                        await page.DisplayAlertAsync(
-                            "Delete saved draft",
-                            "Permanently delete this saved draft? " +
-                            "Previously approved changes will be kept.",
-                            "Delete",
-                            "Cancel");
+                        break;
 
-                    if (!confirmed)
+                    case "Delete draft completely":
+
+                        bool confirmed =
+                            await page.DisplayAlertAsync(
+                                "Delete saved draft",
+                                "Permanently delete this saved draft? " +
+                                "Previously approved changes will be kept.",
+                                "Delete",
+                                "Cancel");
+
+                        if (!confirmed)
+                            return;
+
+                        IsBusy = true;
+
+                        await DeleteSavedDraftAsync();
+
+                        break;
+
+                    default:
+
                         return;
-
-                    IsBusy = true;
-
-                    await DeleteSavedDraftAsync();
-
-                    break;
-
-                default:
-
-                    return;
+                }
             }
+
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Editor error",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+
+            _isLeaving = false;
+        }
+    }
+    
+    private List<SurveyShot> GetCaveEditorShots()
+    {
+        if (_originalShots == null ||
+            _sessionCorrections == null)
+        {
+            throw new InvalidOperationException(
+                "The cave editing session is not initialized.");
         }
 
-        await Shell.Current.GoToAsync("..");
+        return CaveCorrectionService.ApplyCorrections(
+                _originalShots,
+                _sessionCorrections)
+            .Where(s => !s.IsAnchorPoint)
+            .ToList();
     }
-    catch (Exception ex)
-    {
-        await Shell.Current.DisplayAlertAsync(
-            "Editor error",
-            ex.Message,
-            "OK");
-    }
-    finally
-    {
-        IsBusy = false;
-
-        _isLeaving = false;
-    }
-}
 }

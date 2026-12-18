@@ -11,6 +11,8 @@ namespace CaveSurvey.ViewModels;
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly CaveSurveyDatabase _database;
+    
+    private readonly EffectiveSurveyService _effectiveSurveyService;
 
     private int? _returnedProjectId;
     private int _statisticsRequestId;
@@ -45,18 +47,18 @@ public partial class DashboardViewModel : ObservableObject
 
     public bool HasNoProject => SelectedProject == null;
 
-    public DashboardViewModel(
-        CaveSurveyDatabase database)
+    public DashboardViewModel(CaveSurveyDatabase database)
     {
         _database = database;
+
+        _effectiveSurveyService =
+            new EffectiveSurveyService(database);
     }
 
     public void SetReturnedProjectId(int id)
     {
         _returnedProjectId = id;
     }
-
-    
     
     public async Task LoadProjectsAsync()
     {
@@ -135,28 +137,14 @@ public partial class DashboardViewModel : ObservableObject
         try
         {
             var shots =
-                await _database.GetSurveyShotsAsync(
+                await _effectiveSurveyService.GetApprovedShotsAsync(
                     project.Id);
-
-            var approvedSrtChanges =
-                await _database.GetSrtChangesAsync(
-                    project.Id,
-                    false);
 
             var statistics =
                 SurveyStatisticsService.Calculate(shots);
 
-            var deletedAnchorIds =
-                approvedSrtChanges.DeletedAnchorPoints
-                    .Select(a => a.SurveyShotId)
-                    .ToHashSet();
-
             int approvedAnchorCount =
-                shots.Count(s =>
-                    s.IsAnchorPoint &&
-                    !deletedAnchorIds.Contains(s.Id))
-                +
-                approvedSrtChanges.AddedAnchorPoints.Count;
+                shots.Count(s => s.IsAnchorPoint);
 
             // Ignore outdated requests.
 
