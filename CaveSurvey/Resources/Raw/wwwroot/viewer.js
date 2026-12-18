@@ -1202,34 +1202,10 @@ function submitLrudEdit() {
 
         lrudDistance.blur();
 
-        closeLrudEditor();
-
     } catch (error) {
 
         lrudEditorError.textContent = error.message;
     }
-}
-
-function suggestWallShotName(stationName) {
-
-    const usedNames = new Set(
-        currentData.stations.map(
-            station => station.name.toLowerCase()
-        )
-    );
-
-    let name = stationName + "ws";
-
-    let index = 2;
-
-    while (usedNames.has(name.toLowerCase())) {
-
-        name = stationName + "ws" + index;
-
-        index++;
-    }
-
-    return name;
 }
 
 function openWallShotEditor() {
@@ -1296,7 +1272,7 @@ function openAddWallShotEditor() {
     wallShotNotesField.hidden = false;
 
     wallShotName.value =
-        suggestWallShotName(stationName);
+        suggestPointName(stationName, "ws");
 
     wallShotDistance.value = "";
 
@@ -1436,6 +1412,14 @@ function submitWallShotEdit() {
             return;
         }
 
+        if (name.toLowerCase().includes("ap")) {
+
+            wallShotEditorError.textContent =
+                "Wall shot names must not contain 'ap'.";
+
+            return;
+        }
+
         const nameExists = currentData.stations.some(
             station =>
                 station.name.toLowerCase() ===
@@ -1490,8 +1474,6 @@ function submitWallShotEdit() {
         );
 
         document.activeElement?.blur();
-
-        closeWallShotEditor();
 
     } catch (error) {
 
@@ -1852,28 +1834,23 @@ function setWallOpacity(value) {
 
 //anchor edit funcs
 
-function suggestAnchorPointName(stationName) {
+function suggestPointName(stationName, tag) {
 
-    const usedNames = new Set([
+    const usedNames = new Set(
+        [
+            ...(currentData.stations ?? []),
+            ...(currentData.anchors ?? [])
+        ].map(item => item.name.toLowerCase())
+    );
 
-        ...(currentData.stations ?? [])
-            .map(s => s.name.toLowerCase()),
-
-        ...(currentData.anchors ?? [])
-            .map(a => a.name.toLowerCase())
-    ]);
-
-    const baseName = stationName + "ap";
+    const baseName = stationName + tag;
 
     let name = baseName;
-
-    let suffix = 2;
+    let index = 2;
 
     while (usedNames.has(name.toLowerCase())) {
-
-        name = baseName + suffix;
-
-        suffix++;
+        name = baseName + index;
+        index++;
     }
 
     return name;
@@ -1892,7 +1869,7 @@ function openAnchorEditor() {
     const stationName = selectedObject.data.name;
 
     anchorPointName.value =
-        suggestAnchorPointName(stationName);
+        suggestPointName(stationName, "ap");
 
     anchorCompass.value = "";
 
