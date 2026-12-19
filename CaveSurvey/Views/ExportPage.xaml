@@ -1,287 +1,244 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<ContentPage
-    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
-    xmlns:models="clr-namespace:CaveSurvey.Models"
-    x:Class="CaveSurvey.Views.ExportPage"
-    x:DataType="vm:ExportViewModel"
-    Title="Export"
-    Shell.NavBarIsVisible="False">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+             xmlns:models="clr-namespace:CaveSurvey.Models"
+             x:Class="CaveSurvey.Views.ExportPage"
+             x:DataType="vm:ExportViewModel"
+             Title="Export"
+             Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*"
+          Padding="20"
+          RowSpacing="10">
 
-        <Grid
-            Grid.Row="0"
-            Margin="30"
-            ColumnDefinitions="*,Auto"
-            ColumnSpacing="10">
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="10"
+                             IsEnabled="{Binding IsNotBusy}">
 
-            <VerticalStackLayout Spacing="5">
+            <HorizontalStackLayout Spacing="10"
+                                   HorizontalOptions="End">
 
-                <Label
-                    Style="{StaticResource SubHeadline}"
-                    Text="Export" />
+                <Label Style="{StaticResource Headline}"
+                       Text="Export"
+                       VerticalTextAlignment="Center" />
 
-                <Label
-                    Text="{Binding ProjectName}" />
+                <Button Style="{StaticResource NormalButBut}"
+                        Text="Back"
+                        Command="{Binding BackCommand}" />
 
-            </VerticalStackLayout>
+            </HorizontalStackLayout>
 
-            <Button
-                Grid.Column="1"
-                Style="{StaticResource NormalBut}"
-                Text="Back"
-                Command="{Binding BackCommand}" />
+            <Label Style="{StaticResource SubHeadline}"
+                   Text="{Binding ProjectName}" />
 
-        </Grid>
+        </VerticalStackLayout>
 
         <ScrollView Grid.Row="1">
 
-            <VerticalStackLayout
-                Padding="20"
-                Spacing="30"
-                IsEnabled="{Binding IsNotBusy}">
+            <VerticalStackLayout Padding="0,40,0,0"
+                                 Spacing="50"
+                                 IsEnabled="{Binding IsNotBusy}">
 
-
-                <!-- CSV export -->
+                <!--CSV-->
 
                 <VerticalStackLayout Spacing="10">
 
                     <Label Text="Survey data" />
 
-                    <Label
-                        Text="Export survey data including approved cave and anchor changes." />
+                    <Label Text="Export survey data including approved cave and anchor changes." />
 
-                    <Button
-                        Text="Export CSV (.csv)"
-                        Command="{Binding ExportCsvCommand}" />
+                    <Button Text="Export CSV (.csv)"
+                            Command="{Binding ExportCsvCommand}" />
 
                 </VerticalStackLayout>
 
-                <!-- OBJ export -->
+                <!--OBJ-->
 
                 <VerticalStackLayout Spacing="10">
 
                     <Label Text="3D cave model" />
 
-                    <Label
-                        Text="Export selected geometry using approved cave corrections." />
+                    <Label Text="Export selected geometry using approved cave corrections." />
 
                     <Label Text="Include geometry:" />
 
-                    <Grid
-                        ColumnDefinitions="Auto,*"
-                        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                        ColumnSpacing="8">
+                    <Grid ColumnDefinitions="Auto,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                          ColumnSpacing="8">
 
-                        <CheckBox
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeWalls}" />
+                        <CheckBox Grid.Row="0"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeWalls}" />
 
-                        <Label
-                            Grid.Row="0"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="Cave walls" />
+                        <Label Grid.Row="0"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="Cave walls" />
 
-                        <CheckBox
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeWireframe}" />
+                        <CheckBox Grid.Row="1"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeWireframe}" />
 
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="Wireframe" />
+                        <Label Grid.Row="1"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="Wireframe" />
 
-                        <CheckBox
-                            Grid.Row="2"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeStations}" />
+                        <CheckBox Grid.Row="2"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeStations}" />
 
-                        <Label
-                            Grid.Row="2"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="Survey stations" />
+                        <Label Grid.Row="2"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="Survey stations" />
 
-                        <CheckBox
-                            Grid.Row="3"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeCenterline}" />
+                        <CheckBox Grid.Row="3"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeCenterline}" />
 
-                        <Label
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="Survey centerline" />
+                        <Label Grid.Row="3"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="Survey centerline" />
 
-                        <CheckBox
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeWallShotVectors}" />
+                        <CheckBox Grid.Row="4"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeWallShotVectors}" />
 
-                        <Label
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="Wall-shot vectors" />
+                        <Label Grid.Row="4"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="Wall-shot vectors" />
 
-                        <CheckBox
-                            Grid.Row="5"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeWallShotEndpoints}" />
+                        <CheckBox Grid.Row="5"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeWallShotEndpoints}" />
 
-                        <Label
-                            Grid.Row="5"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="Wall-shot endpoints" />
+                        <Label Grid.Row="5"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="Wall-shot endpoints" />
 
-                        <CheckBox
-                            Grid.Row="6"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeLrudVectors}" />
+                        <CheckBox Grid.Row="6"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeLrudVectors}" />
 
-                        <Label
-                            Grid.Row="6"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="LRUD vectors" />
+                        <Label Grid.Row="6"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="LRUD vectors" />
 
-                        <CheckBox
-                            Grid.Row="7"
-                            Grid.Column="0"
-                            IsChecked="{Binding IncludeLrudEndpoints}" />
+                        <CheckBox Grid.Row="7"
+                                  Grid.Column="0"
+                                  IsChecked="{Binding IncludeLrudEndpoints}" />
 
-                        <Label
-                            Grid.Row="7"
-                            Grid.Column="1"
-                            VerticalOptions="Center"
-                            Text="LRUD endpoints" />
+                        <Label Grid.Row="7"
+                               Grid.Column="1"
+                               VerticalOptions="Center"
+                               Text="LRUD endpoints" />
 
                     </Grid>
 
-                    <Grid
-                        ColumnDefinitions="*,*"
-                        ColumnSpacing="10">
+                    <Grid ColumnDefinitions="*,*"
+                          ColumnSpacing="10">
 
-                        <Button
-                            Grid.Column="0"
-                            Style="{StaticResource NormalBut}"
-                            Text="Select all"
-                            Command="{Binding SelectAllObjCommand}" />
+                        <Button Grid.Column="0"
+                                Style="{StaticResource NormalBut}"
+                                Text="Select all"
+                                Command="{Binding SelectAllObjCommand}" />
 
-                        <Button
-                            Grid.Column="1"
-                            Style="{StaticResource NormalBut}"
-                            Text="Clear all"
-                            Command="{Binding ClearAllObjCommand}" />
+                        <Button Grid.Column="1"
+                                Style="{StaticResource NormalBut}"
+                                Text="Clear all"
+                                Command="{Binding ClearAllObjCommand}" />
 
                     </Grid>
 
-                    <Button
-                        Text="Export OBJ (.obj)"
-                        Command="{Binding ExportObjCommand}"
-                        IsEnabled="{Binding CanExportObj}" />
+                    <Button Text="Export OBJ (.obj)"
+                            Command="{Binding ExportObjCommand}"
+                            IsEnabled="{Binding CanExportObj}" />
 
                 </VerticalStackLayout>
 
-                <!-- SVG export -->
+                <!--SVG-->
 
                 <VerticalStackLayout Spacing="10">
 
                     <Label Text="2D projections" />
 
-                    <Label
-                        Text="{Binding ProjectionCountText}" />
+                    <Label Text="{Binding ProjectionCountText}" />
 
-                    <Label
-                        Text="No projections saved. Use the 2D map projection editor to create one."
-                        IsVisible="{Binding HasNoProjections}" />
+                    <Label Text="No projections saved. Use the 2D map projection editor to create one."
+                           IsVisible="{Binding HasNoProjections}" />
 
-                    <VerticalStackLayout
-                        Spacing="12"
-                        IsVisible="{Binding HasProjections}"
-                        BindableLayout.ItemsSource="{Binding Projections}">
+                    <VerticalStackLayout Spacing="12"
+                                         IsVisible="{Binding HasProjections}"
+                                         BindableLayout.ItemsSource="{Binding Projections}">
 
                         <BindableLayout.ItemTemplate>
 
-                            <DataTemplate
-                                x:DataType="models:CaveProjection">
+                            <DataTemplate x:DataType="models:CaveProjection">
 
-                                <Border
-                                    Padding="12"
-                                    StrokeThickness="1">
+                                <Border Padding="12"
+                                        StrokeThickness="1">
 
                                     <VerticalStackLayout Spacing="8">
 
-                                        <Label
-                                            Text="{Binding Name}"
-                                            FontAttributes="Bold"
-                                            FontSize="16" />
+                                        <Label Text="{Binding Name}"
+                                               FontAttributes="Bold"
+                                               FontSize="16" />
 
                                         <Label
                                             Text="{Binding CreatedAt,
-                                StringFormat='{0:dd MMM yyyy, HH:mm}'}"
+                                            StringFormat='{0:dd MMM yyyy, HH:mm}'}"
                                             FontSize="12" />
 
-                                        <Grid
-                                            ColumnDefinitions="*,*"
-                                            RowDefinitions="Auto,Auto"
-                                            ColumnSpacing="8"
-                                            RowSpacing="8">
+                                        <Grid ColumnDefinitions="*,*"
+                                              RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="8"
+                                              RowSpacing="8">
 
-                                            <Button
-                                                Grid.Row="0"
-                                                Grid.Column="0"
-                                                Style="{StaticResource NormalBut}"
-                                                Text="Preview"
-                                                Command="{Binding
-                                    PreviewProjectionCommand,
-                                    Source={RelativeSource
-                                        AncestorType={x:Type vm:ExportViewModel}},
-                                    x:DataType=vm:ExportViewModel}"
-                                                CommandParameter="{Binding .}" />
+                                            <Button Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource NormalBut}"
+                                                    Text="Preview"
+                                                    Command="{Binding PreviewProjectionCommand,
+                                                    Source={RelativeSource
+                                                    AncestorType={x:Type vm:ExportViewModel}},
+                                                    x:DataType=vm:ExportViewModel}"
+                                                    CommandParameter="{Binding .}" />
 
-                                            <Button
-                                                Grid.Row="0"
-                                                Grid.Column="1"
-                                                Style="{StaticResource NormalBut}"
-                                                Text="Rename"
-                                                Command="{Binding
-                                    RenameProjectionCommand,
-                                    Source={RelativeSource
-                                        AncestorType={x:Type vm:ExportViewModel}},
-                                    x:DataType=vm:ExportViewModel}"
-                                                CommandParameter="{Binding .}" />
+                                            <Button Grid.Row="0"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource NormalBut}"
+                                                    Text="Rename"
+                                                    Command="{Binding RenameProjectionCommand,
+                                                    Source={RelativeSource
+                                                    AncestorType={x:Type vm:ExportViewModel}},
+                                                    x:DataType=vm:ExportViewModel}"
+                                                    CommandParameter="{Binding .}" />
 
-                                            <Button
-                                                Grid.Row="1"
-                                                Grid.Column="0"
-                                                Text="Export SVG"
-                                                Command="{Binding
-                                    ExportProjectionCommand,
-                                    Source={RelativeSource
-                                        AncestorType={x:Type vm:ExportViewModel}},
-                                    x:DataType=vm:ExportViewModel}"
-                                                CommandParameter="{Binding .}" />
+                                            <Button Grid.Row="1"
+                                                    Grid.Column="0"
+                                                    Text="Export SVG"
+                                                    Command="{Binding ExportProjectionCommand,
+                                                    Source={RelativeSource
+                                                    AncestorType={x:Type vm:ExportViewModel}},
+                                                    x:DataType=vm:ExportViewModel}"
+                                                    CommandParameter="{Binding .}" />
 
-                                            <Button
-                                                Grid.Row="1"
-                                                Grid.Column="1"
-                                                Style="{StaticResource NormalBut}"
-                                                Text="Delete"
-                                                Command="{Binding
-                                    DeleteProjectionCommand,
-                                    Source={RelativeSource
-                                        AncestorType={x:Type vm:ExportViewModel}},
-                                    x:DataType=vm:ExportViewModel}"
-                                                CommandParameter="{Binding .}" />
+                                            <Button Grid.Row="1"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource NormalBut}"
+                                                    Text="Delete"
+                                                    Command="{Binding DeleteProjectionCommand,
+                                                    Source={RelativeSource
+                                                    AncestorType={x:Type vm:ExportViewModel}},
+                                                    x:DataType=vm:ExportViewModel}"
+                                                    CommandParameter="{Binding .}" />
 
                                         </Grid>
 
@@ -297,9 +254,10 @@
 
                 </VerticalStackLayout>
 
-                <ActivityIndicator
-                    IsRunning="{Binding IsBusy}"
-                    IsVisible="{Binding IsBusy}" />
+                <!--SVG end-->
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}" />
 
             </VerticalStackLayout>
 

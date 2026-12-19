@@ -1,78 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<ContentPage
-    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
-    x:Class="CaveSurvey.Views.CaveViewerPage"
-    x:DataType="vm:CaveViewerViewModel"
-    Shell.NavBarIsVisible="False">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+             x:Class="CaveSurvey.Views.CaveViewerPage"
+             x:DataType="vm:CaveViewerViewModel"
+             Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- Header -->
+        <VerticalStackLayout Grid.Row="0"
+                             Padding="20,20,20,10"
+                             Spacing="10"
+                             IsEnabled="{Binding IsNotBusy}">
 
-        <Grid
-            Grid.Row="0"
-            Padding="15"
-            ColumnDefinitions="*,Auto"
-            ColumnSpacing="10">
+            <HorizontalStackLayout Spacing="10"
+                                   HorizontalOptions="End">
 
-            <VerticalStackLayout Spacing="5">
+                <Label Style="{StaticResource Headline}"
+                       Text="{Binding PageTitle}"
+                       VerticalTextAlignment="Center" />
 
-                <Label
-                    Style="{StaticResource SubHeadline}"
-                    Text="{Binding PageTitle}" />
+                <Button Style="{StaticResource NormalMenu}"
+                        Text=" Exit "
+                        Command="{Binding BackCommand}" />
 
-                <Label
-                    Text="{Binding ProjectName}" />
+                <Button Style="{StaticResource NormalButBut}"
+                        Text=" ☰ "
+                        Padding="9.6,0,9.6,7"
+                        FontSize="24"
+                        Command="{Binding OpenMenuCommand}" />
 
-                <Label
-                    Text="{Binding EditorStatus}"
-                    IsVisible="{Binding CanSaveEditorChanges}"
-                    FontSize="12" />
+            </HorizontalStackLayout>
 
-            </VerticalStackLayout>
+            <Grid ColumnDefinitions="Auto,Auto">
 
-            <Button
-                Grid.Column="1"
-                Style="{StaticResource NormalBut}"
-                Text="Back"
-                Command="{Binding BackCommand}" />
+                <Label Grid.Column="0"
+                       Style="{StaticResource SubHeadline}"
+                       Text="{Binding ProjectName}"
+                       VerticalTextAlignment="Center" />
+
+                <Label Grid.Column="1"
+                       Text="{Binding EditorStatus,
+                       StringFormat=' - {0}'}"
+                       IsVisible="{Binding CanSaveEditorChanges}"
+                       VerticalTextAlignment="Center" />
+
+            </Grid>
+
+        </VerticalStackLayout>
+
+        <HybridWebView x:Name="Viewer"
+                       Grid.Row="1"
+                       HybridRoot="wwwroot"
+                       DefaultFile="viewer.html"
+                       HorizontalOptions="Fill"
+                       VerticalOptions="Fill" />
+
+        <Grid Grid.Row="1"
+              IsVisible="{Binding IsBusy}"
+              BackgroundColor="#40000000"
+              InputTransparent="False">
+
+            <ActivityIndicator HorizontalOptions="Center"
+                               VerticalOptions="Center"
+                               IsRunning="{Binding IsBusy}" />
 
         </Grid>
 
-        <!-- 3D viewer -->
-
-        <HybridWebView
-            x:Name="Viewer"
-            Grid.Row="1"
-            HybridRoot="wwwroot"
-            DefaultFile="viewer.html"
-            HorizontalOptions="Fill"
-            VerticalOptions="Fill" />
-
-        <Grid
-            Grid.Row="1"
-            IsVisible="{Binding IsBusy}"
-            BackgroundColor="#40000000"
-            InputTransparent="False">
-
-            <ActivityIndicator
-                HorizontalOptions="Center"
-                VerticalOptions="Center"
-                IsRunning="{Binding IsBusy}" />
-
-        </Grid>
-
-        <!-- Footer -->
-
-        <Label
-            Grid.Row="2"
-            Padding="10"
-            HorizontalTextAlignment="Center"
-            FontSize="12"
-            Text="Rotate · Zoom · Pan" />
+        <Label Grid.Row="2"
+               Padding="20,10,20,0"
+               HorizontalTextAlignment="Center"
+               FontSize="11"
+               Text="Rotate · Zoom · Pan · Move" />
 
     </Grid>
 

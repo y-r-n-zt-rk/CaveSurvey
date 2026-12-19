@@ -20,8 +20,8 @@
                        VerticalTextAlignment="Center" />
 
                 <Button Style="{StaticResource NormalButBut}"
-                        Text="☰"
-                        Padding="10,0,10,7"
+                        Text=" ☰ "
+                        Padding="9.6,0,9.6,7"
                         FontSize="24"
                         Command="{Binding OpenMenuCommand}" />
 
@@ -64,7 +64,7 @@
                 <Label Text="None selected" />
 
                 <Grid ColumnDefinitions="*,*,*,*"
-                      ColumnSpacing="10">
+                      ColumnSpacing="5">
 
                     <VerticalStackLayout Grid.Column="0">
 
@@ -73,8 +73,8 @@
                         <Label Text="Stations" />
 
                     </VerticalStackLayout>
-                    
-                    
+
+
                     <VerticalStackLayout Grid.Column="3">
 
                         <Label Text="-" />
@@ -100,7 +100,7 @@
                     </VerticalStackLayout>
 
                 </Grid>
-                
+
                 <Label Text="Add or select a cave project to display" />
 
             </VerticalStackLayout>
@@ -114,7 +114,7 @@
                 <Label Text="{Binding SelectedProject.Name}" />
 
                 <Grid ColumnDefinitions="*,*,*,*"
-                      ColumnSpacing="10">
+                      ColumnSpacing="5">
 
                     <VerticalStackLayout Grid.Column="0">
 

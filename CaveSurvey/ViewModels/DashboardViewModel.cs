@@ -337,6 +337,6 @@ public partial class DashboardViewModel : ObservableObject
     private async Task OpenMenu()
     {
         await Shell.Current.GoToAsync(
-                nameof(SettingsPage));
+            nameof(SettingsPage));
     }
 }

@@ -19,6 +19,10 @@
                        Text="Settings"
                        VerticalTextAlignment="Center" />
 
+                <Button Style="{StaticResource NormalBut}"
+                        Text="Reset to defaults"
+                        Command="{Binding ResetCommand}" />
+
                 <Button Style="{StaticResource NormalButBut}"
                         Text="Back"
                         Command="{Binding BackCommand}" />
@@ -44,7 +48,7 @@
                         Maximum="5"
                         Value="{Binding MoveSensitivity,
                         Mode=TwoWay}" />
-                
+
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="10">
@@ -56,7 +60,7 @@
                     <Label Grid.Column="1"
                            Text="{Binding OrbitSensitivity,
                            StringFormat='{0:F2}'}" />
-                    
+
                 </Grid>
 
                 <Slider Minimum="0.1"
@@ -65,12 +69,7 @@
                         Mode=TwoWay}" />
 
             </VerticalStackLayout>
-
-            <Button Style="{StaticResource NormalBut}"
-                    Text="Reset to defaults"
-                    Command="{Binding ResetCommand}" />
-
-
+            
         </VerticalStackLayout>
 
     </ScrollView>

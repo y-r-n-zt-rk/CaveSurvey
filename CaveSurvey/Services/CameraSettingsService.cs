@@ -14,7 +14,7 @@ public static class CameraSettingsService
             MoveKey, DefaultMoveSensitivity);
 
         set => Preferences.Default.Set(
-            MoveKey, Math.Clamp(value, 0.1, 3.0));
+            MoveKey, Math.Clamp(value, 0.1, 5.0));
     }
 
     public static double OrbitSensitivity
@@ -23,7 +23,7 @@ public static class CameraSettingsService
             OrbitKey, DefaultOrbitSensitivity);
 
         set => Preferences.Default.Set(
-            OrbitKey, Math.Clamp(value, 0.1, 3.0));
+            OrbitKey, Math.Clamp(value, 0.1, 5.0));
     }
 
     public static void Reset()
