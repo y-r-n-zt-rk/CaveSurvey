@@ -1,117 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<ContentPage
-    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
-    x:Class="CaveSurvey.Views.ProjectDetailsPage"
-    x:DataType="vm:ProjectDetailsViewModel"
-    Title="{Binding PageTitle}">
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:CaveSurvey.ViewModels"
+             x:Class="CaveSurvey.Views.ProjectDetailsPage"
+             x:DataType="vm:ProjectDetailsViewModel"
+             Title="{Binding PageTitle}"
+             Shell.NavBarIsVisible="False">
 
     <ScrollView>
 
-        <VerticalStackLayout
-            Padding="20"
-            Spacing="20"
-            IsEnabled="{Binding IsNotBusy}">
+        <VerticalStackLayout Padding="20"
+                             Spacing="50"
+                             IsEnabled="{Binding IsNotBusy}">
 
-            <Label
-                Text="{Binding PageTitle}"
-                Style="{StaticResource Headline}" />
+            <HorizontalStackLayout Spacing="10"
+                                   HorizontalOptions="End">
 
-            <!-- Imported CSV information -->
+                <Label Style="{StaticResource Headline}"
+                       Text="{Binding PageTitle}"
+                       VerticalTextAlignment="Center" />
 
-            <VerticalStackLayout
-                IsVisible="{Binding IsImportMode}"
-                Spacing="10">
+                <Button Style="{StaticResource NormalButBut}"
+                        Text="Back"
+                        Command="{Binding CancelCommand}" />
+
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding IsImportMode}"
+                                 Spacing="10">
 
                 <Label Text="Selected CSV file" />
 
                 <Label Text="{Binding ImportedFileName}" />
 
-                <Label
-                    Text="{Binding ImportedRowCount,
+                <Label Text="{Binding ImportedRowCount,
                        StringFormat='{0} survey rows'}" />
 
             </VerticalStackLayout>
 
-            <!-- Project name -->
-
             <VerticalStackLayout Spacing="10">
 
-                <Label Text="Name" />
+                <Label Text="Name"
+                       Style="{StaticResource SubHeadline}" />
 
-                <Entry
-                    Placeholder="Cave name"
-                    Text="{Binding Name}" />
+                <Entry Placeholder="Cave name"
+                       Text="{Binding Name}" />
 
             </VerticalStackLayout>
 
-            <!-- Project location -->
-
             <VerticalStackLayout Spacing="10">
 
-                <Label Text="Location" />
+                <Label Text="Location"
+                       Style="{StaticResource SubHeadline}" />
 
-                <Entry
-                    Placeholder="Cave location"
-                    Text="{Binding Location}" />
+                <Entry Placeholder="Cave location"
+                       Text="{Binding Location}" />
 
             </VerticalStackLayout>
 
-            <!-- Project description -->
-
             <VerticalStackLayout Spacing="10">
 
-                <Label Text="Description" />
+                <Label Text="Description"
+                       Style="{StaticResource SubHeadline}" />
 
-                <Editor
-                    Placeholder="Project description"
-                    Text="{Binding Description}"
-                    AutoSize="TextChanges" />
+                <Editor Placeholder="Project description"
+                        Text="{Binding Description}"
+                        AutoSize="TextChanges" />
 
             </VerticalStackLayout>
 
-            <!-- Existing project information -->
+            <VerticalStackLayout IsVisible="{Binding IsEditMode}"
+                                 Spacing="10">
 
-            <VerticalStackLayout
-                IsVisible="{Binding IsEditMode}"
-                Spacing="10">
-
-                <Label Text="Created at" />
+                <Label Text="Created at"
+                       Style="{StaticResource SubHeadline}" />
 
                 <Label Text="{Binding CreatedAt}" />
 
-                <Label Text="Last updated" />
+                <Label Text="Last updated"
+                       Style="{StaticResource SubHeadline}" />
 
                 <Label Text="{Binding UpdatedAt}" />
 
             </VerticalStackLayout>
 
-            <!-- Save and cancel -->
-
-            <Grid
-                ColumnDefinitions="*,*"
-                ColumnSpacing="10">
-
-                <Button
-                    Grid.Column="0"
-                    Text="Cancel"
-                    Command="{Binding CancelCommand}" />
-
-                <Button
-                    Grid.Column="1"
+            <Button IsVisible="{Binding IsImportMode}"
                     Text="{Binding SaveButtonText}"
                     Command="{Binding SaveCommand}" />
 
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="10"
+                  IsVisible="{Binding IsEditMode}">
+
+                <Button Grid.Column="0"
+                        Text="{Binding SaveButtonText}"
+                        Command="{Binding SaveCommand}" />
+
+                <Button Grid.Column="1"
+                        Text="Delete project"
+                        Style="{StaticResource NormalBut}"
+                        Command="{Binding DeleteCommand}" />
+
             </Grid>
-
-            <!-- Delete existing project -->
-
-            <Button
-                Text="Delete project"
-                IsVisible="{Binding IsEditMode}"
-                Command="{Binding DeleteCommand}" />
 
         </VerticalStackLayout>
 

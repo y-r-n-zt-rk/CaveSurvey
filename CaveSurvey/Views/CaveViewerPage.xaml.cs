@@ -2,6 +2,7 @@ using System.Text.Json;
 using CaveSurvey.Data;
 using CaveSurvey.Models;
 using CaveSurvey.ViewModels;
+using CaveSurvey.Services;
 
 namespace CaveSurvey.Views;
 
@@ -62,6 +63,25 @@ public partial class CaveViewerPage :
         base.OnAppearing();
 
         _isAppearing = true;
+
+        if (_geometryLoaded && _viewerReady)
+        {
+            Viewer.SendRawMessage(JsonSerializer.Serialize(new
+            {
+                messageType = "cameraSettings",
+
+                cameraSettings = new
+                {
+                    moveSensitivity =
+                        CameraSettingsService.MoveSensitivity,
+
+                    orbitSensitivity =
+                        CameraSettingsService.OrbitSensitivity
+                }
+            }));
+
+            return;
+        }
 
         await LoadViewerAsync();
     }

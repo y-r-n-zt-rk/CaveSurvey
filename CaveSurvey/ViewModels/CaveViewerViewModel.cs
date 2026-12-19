@@ -5,6 +5,7 @@ using CaveSurvey.Models;
 using CaveSurvey.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CaveSurvey.Views;
 
 namespace CaveSurvey.ViewModels;
 
@@ -57,6 +58,15 @@ public partial class CaveViewerViewModel : ObservableObject
     [ObservableProperty] private string pageTitle = "3D overview";
 
     [ObservableProperty] private bool isBusy;
+    
+    [RelayCommand]
+    private async Task OpenMenu()
+    {
+        if (IsBusy || IsLeaving)
+            return;
+        
+        await Shell.Current.GoToAsync(nameof(SettingsPage));
+    }
 
     public CaveViewerViewModel(
         CaveSurveyDatabase database)

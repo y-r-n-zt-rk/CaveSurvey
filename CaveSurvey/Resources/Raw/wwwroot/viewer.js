@@ -3217,6 +3217,13 @@ window.addEventListener(
             const data =
                 JSON.parse(event.detail.message);
 
+            if (data.messageType === "cameraSettings") {
+
+                applyCameraSettings(data.cameraSettings);
+
+                return;
+            }
+
             if (data.messageType === "projectionSaved") {
 
                 finishProjectionSave();
