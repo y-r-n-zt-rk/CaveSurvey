@@ -144,7 +144,7 @@ public partial class CaveViewerPage :
             _isLoading = true;
 
             _viewModel.IsBusy = true;
-
+            
             try
             {
                 var request =
