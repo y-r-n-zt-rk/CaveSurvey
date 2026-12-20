@@ -112,17 +112,6 @@ let projectionVisibility = null;
 
 let isSavingProjection = false;
 
-function applyCameraSettings(settings) {
-
-    moveSensitivity =
-        settings?.moveSensitivity ?? 1.0;
-
-    controls.panSpeed = moveSensitivity;
-
-    controls.rotateSpeed =
-        settings?.orbitSensitivity ?? 1.0;
-}
-
 let viewerMode = "Overview";
 
 let permissions = {
@@ -130,11 +119,11 @@ let permissions = {
     canEditAnchors: false
 };
 
-//raycast materials
-
 let currentData = null;
 
 let selectedObject = null;
+
+let pointerStart = null;
 
 const raycaster = new THREE.Raycaster();
 
@@ -143,8 +132,6 @@ const anchorRaycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
 raycaster.params.Line.threshold = 0.08;
-
-let pointerStart = null;
 
 const highlightedObjects = new Map();
 
@@ -2106,8 +2093,8 @@ function configureViewer(mode, editPermissions) {
     }
 }
 
-function setControlAvailable(id, available) {
-
+function setControlAvailable(id, available) 
+{
     const checkbox = document.getElementById(id);
 
     checkbox.disabled = !available;
@@ -2121,87 +2108,89 @@ function setControlAvailable(id, available) {
 
 // Keyboard movement
 
-window.addEventListener("keydown", event => {
+window.addEventListener
+("keydown", event => 
+    {
+        if (!movementKeys.has(event.code)) 
+        {
+            return;
+        }
 
-    if (!movementKeys.has(event.code)) {
-        return;
+        if (event.target instanceof HTMLElement &&
+            event.target.matches("input, textarea, select, button, [contenteditable]")) 
+        {
+            return;
+        }
+
+        if (event.metaKey || event.ctrlKey || event.altKey) 
+        {
+            return;
+        }
+
+        event.preventDefault();
+
+        pressedKeys.add(event.code);
     }
+);
 
-    if (
-        event.target instanceof HTMLElement &&
-        event.target.matches(
-            "input, textarea, select, button, [contenteditable]"
-        )
-    ) {
-        return;
-    }
+window.addEventListener
+("keyup", event => 
+    {
+        pressedKeys.delete(event.code);
+    });
 
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-    }
-
-    event.preventDefault();
-
-    pressedKeys.add(event.code);
-});
-
-window.addEventListener("keyup", event => {
-
-    pressedKeys.delete(event.code);
-});
-
-window.addEventListener("blur", () => {
-
-    pressedKeys.clear();
-});
-
-document.addEventListener("visibilitychange", () => {
-
-    if (document.hidden) {
+window.addEventListener
+("blur", () => 
+    {
         pressedKeys.clear();
+    });
+
+document.addEventListener
+("visibilitychange", () => 
+    {
+        if (document.hidden) 
+        {
+        pressedKeys.clear();
+        }
     }
-});
+);
 
 // Joystick movement
 
-function bindJoystick(id, input, verticalOnly = false) {
-
+function bindJoystick(id, input, verticalOnly = false) 
+{
     const joystick = document.getElementById(id);
-
-    const knob =
-        joystick.querySelector(".joystickKnob");
-
+        
+    const knob = joystick.querySelector(".joystickKnob");
+        
     let activePointer = null;
 
-    function updateJoystick(event) {
+    function updateJoystick(event)
+    {
+        const rect = joystick.getBoundingClientRect();
 
-        const rect =
-            joystick.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
 
-        const centerX =
-            rect.left + rect.width / 2;
+        const radius = (rect.height - knob.offsetHeight) / 2;
 
-        const centerY =
-            rect.top + rect.height / 2;
-
-        const radius =
-            (rect.height - knob.offsetHeight) / 2;
-
-        if (radius <= 0) {
+        if (radius <= 0)
+        {
             return;
         }
 
         let x = event.clientX - centerX;
         let y = event.clientY - centerY;
 
-        if (verticalOnly) {
+        if (verticalOnly)
+        {
             x = 0;
         }
 
         const distance = Math.hypot(x, y);
 
-        if (distance > radius) {
-
+        if (distance > radius)
+        {
             x = x / distance * radius;
             y = y / distance * radius;
         }
@@ -2213,8 +2202,8 @@ function bindJoystick(id, input, verticalOnly = false) {
             `translate(-50%, -50%) translate(${x}px, ${y}px)`;
     }
 
-    function resetJoystick() {
-
+    function resetJoystick() 
+    {
         const pointerId = activePointer;
 
         activePointer = null;
@@ -2222,80 +2211,96 @@ function bindJoystick(id, input, verticalOnly = false) {
         input.x = 0;
         input.y = 0;
 
-        knob.style.transform =
-            "translate(-50%, -50%)";
+        knob.style.transform = "translate(-50%, -50%)";
 
-        if (
-            pointerId !== null &&
-            joystick.hasPointerCapture(pointerId)
-        ) {
+        if (pointerId !== null && 
+            joystick.hasPointerCapture(pointerId)) 
+        {
             joystick.releasePointerCapture(pointerId);
         }
     }
 
-    joystick.addEventListener("pointerdown", event => {
+    joystick.addEventListener
+    ("pointerdown", event => 
+        {
+            if (activePointer !== null) 
+            {
+                return;
+            }
 
-        if (activePointer !== null) {
-            return;
+            if (event.pointerType === "mouse" &&
+                event.button !== 0) 
+            {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            activePointer = event.pointerId;
+
+            joystick.setPointerCapture(event.pointerId);
+
+            updateJoystick(event);
         }
+    );
 
-        if (
-            event.pointerType === "mouse" &&
-            event.button !== 0
-        ) {
-            return;
+    joystick.addEventListener
+    ("pointermove", event => 
+        {
+            if (event.pointerId !== activePointer) 
+            {
+                return;
+            }
+
+            event.preventDefault();
+
+            updateJoystick(event);
         }
+    );
 
-        event.preventDefault();
-        event.stopPropagation();
-
-        activePointer = event.pointerId;
-
-        joystick.setPointerCapture(event.pointerId);
-
-        updateJoystick(event);
-    });
-
-    joystick.addEventListener("pointermove", event => {
-
-        if (event.pointerId !== activePointer) {
-            return;
-        }
-
-        event.preventDefault();
-
-        updateJoystick(event);
-    });
-
-    joystick.addEventListener("pointerup", event => {
-
-        if (event.pointerId === activePointer) {
+    joystick.addEventListener
+    ("pointerup", event => 
+        {
+            if (event.pointerId === activePointer) 
+            {
             resetJoystick();
+            }
         }
-    });
+    );
 
-    joystick.addEventListener("pointercancel", event => {
+    joystick.addEventListener
+    ("pointercancel", event => 
+        {
+            if (event.pointerId === activePointer) 
+            {
+                resetJoystick();
+            }
+        }  
+    );
 
-        if (event.pointerId === activePointer) {
-            resetJoystick();
+    joystick.addEventListener
+    ("lostpointercapture", event => 
+        {
+            if (event.pointerId === activePointer) 
+            {
+                resetJoystick();
+            }
         }
-    });
+    );
 
-    joystick.addEventListener("lostpointercapture", event => {
+    window.addEventListener
+    ("blur", resetJoystick);
 
-        if (event.pointerId === activePointer) {
-            resetJoystick();
+    document.addEventListener
+    ("visibilitychange", () => 
+        {
+            if (document.hidden) 
+            {
+                resetJoystick();
+            }
         }
-    });
-
-    window.addEventListener("blur", resetJoystick);
-
-    document.addEventListener("visibilitychange", () => {
-
-        if (document.hidden) {
-            resetJoystick();
-        }
-    });
+    );
 }
 
 bindJoystick(
@@ -3146,6 +3151,17 @@ document.getElementById(
     exitProjectionCapture
 );
 
+function applyCameraSettings(settings) {
+
+    moveSensitivity =
+        settings?.moveSensitivity ?? 1.0;
+
+    controls.panSpeed = moveSensitivity;
+
+    controls.rotateSpeed =
+        settings?.orbitSensitivity ?? 1.0;
+}
+
 function finishProjectionSave() {
 
     isSavingProjection = false;
@@ -3187,146 +3203,120 @@ document.getElementById(
 
             window.HybridWebView.SendRawMessage(
 
-                JSON.stringify({
-
-                    action: "saveProjection",
-
-                    svgContent: svg
-                })
+                JSON.stringify({action: "saveProjection", svgContent: svg})
             );
-
-        } catch (error) {
-
+        } 
+        catch (error) 
+        {
             finishProjectionSave();
 
-            alert(
-                "Projection error:\n" +
-                error.message
-            );
+            alert("Projection error:\n" + error.message);
         }
     }
 );
 
 // Receive messages from C#.
-window.addEventListener(
-    "HybridWebViewMessageReceived",
-    event => {
+window.addEventListener
+("HybridWebViewMessageReceived", event => 
+    {
+        try 
+        {
+            const data = JSON.parse(event.detail.message);
 
-        try {
-
-            const data =
-                JSON.parse(event.detail.message);
-
-            if (data.messageType === "cameraSettings") {
-
+            if (data.messageType === "cameraSettings") 
+            {
                 applyCameraSettings(data.cameraSettings);
 
                 return;
             }
 
-            if (data.messageType === "projectionSaved") {
-
+            if (data.messageType === "projectionSaved") 
+            {
                 finishProjectionSave();
 
-                if (isProjectionCapture) {
-
+                if (isProjectionCapture) 
+                {
                     updateProjectionCamera();
 
-                    projectionViewStatus.textContent +=
-                        "\nSaved: " + data.name;
+                    projectionViewStatus.textContent += "\nSaved: " + data.name;
                 }
 
                 return;
             }
 
-            if (data.messageType === "projectionError") {
-
+            if (data.messageType === "projectionError") 
+            {
                 finishProjectionSave();
 
-                alert(
-                    "Projection error:\n" +
-                    data.message
-                );
+                alert("Projection error:\n" + data.message);
 
                 return;
             }
 
-            const isFirstLoad =
-                currentData === null;
+            const isFirstLoad = currentData === null;
 
-            if (isFirstLoad) {
+            if (isFirstLoad) 
+            {
+                applyCameraSettings(data.cameraSettings);
 
-                applyCameraSettings(
-                    data.cameraSettings
-                );
-
-                configureViewer(
-
-                    data.viewerMode,
-
-                    data.permissions
-                );
+                configureViewer(data.viewerMode, data.permissions);
             }
 
             drawCave(data, !isFirstLoad);
-
-        } catch (error) {
-
+        } 
+        catch (error) 
+        {
             finishProjectionSave();
 
-            status.textContent =
-                "ERROR:\n" + error.message;
+            status.textContent = "ERROR:\n" + error.message;
         }
     }
 );
 
 // Window resizing
-window.addEventListener("resize", () => {
-    if (isProjectionCapture) {
-
-        resizeProjectionCamera();
+window.addEventListener
+("resize", () => 
+    {
+        if (isProjectionCapture) 
+        {
+            resizeProjectionCamera();
+        }
+        
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
     }
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-});
+);
 
 // Rendering loop
-renderer.setAnimationLoop(time => {
+renderer.setAnimationLoop
+(time => 
+    {
+        const deltaTime = previousFrameTime === null? 0 : Math.min((time - previousFrameTime) / 1000, 0.05);
 
-    const deltaTime = previousFrameTime === null
-        ? 0
-        : Math.min(
-            (time - previousFrameTime) / 1000,
-            0.05
-        );
+        previousFrameTime = time;
 
-    previousFrameTime = time;
+        updateCameraMovement(deltaTime);
 
-    updateCameraMovement(deltaTime);
-
-    if (isProjectionCapture) {
-
-        renderer.render(
-            scene,
-            projectionCamera
-        );
-
-    } else {
-
-        controls.update();
-
-        renderer.render(
-            scene,
-            camera
-        );
+        if (isProjectionCapture) 
+        {
+            renderer.render(scene, projectionCamera);
+        } 
+        else 
+        {
+            controls.update();
+            renderer.render(scene, camera);
+        }
     }
-});
+);
 
 // Request survey data from C#.
-try {
+try 
+{
     status.textContent = "Requesting survey data...";
     window.HybridWebView.SendRawMessage("ready");
-} catch (error) {
+} 
+catch (error) 
+{
     status.textContent = "Communication error:\n" + error.message;
 }

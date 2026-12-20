@@ -40,6 +40,9 @@ public partial class ProjectDetailsViewModel : ObservableObject
 
     public bool IsImportMode =>
         _mode == ProjectDetailsMode.Import;
+    
+    public bool IsCreateMode =>
+        _mode == ProjectDetailsMode.Create;
 
     public string PageTitle => _mode switch
     {

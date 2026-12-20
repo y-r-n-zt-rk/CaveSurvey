@@ -84,25 +84,28 @@
                 <Label Text="{Binding UpdatedAt}" />
 
             </VerticalStackLayout>
+               
+               <Button Text="{Binding SaveButtonText}"
+                       Command="{Binding SaveCommand}"
+                       IsVisible="{Binding IsImportMode }"/>
+               
+               <Button Text="{Binding SaveButtonText}"
+                       Command="{Binding SaveCommand}"
+                       IsVisible="{Binding IsCreateMode }"/>
+               
+               <Grid ColumnDefinitions="*,*"
+                     ColumnSpacing="10"
+                     IsVisible="{Binding IsEditMode}">
 
-            <Button IsVisible="{Binding IsImportMode}"
-                    Text="{Binding SaveButtonText}"
-                    Command="{Binding SaveCommand}" />
+                  <Button Grid.Column="0"
+                          Text="{Binding SaveButtonText}"
+                          Command="{Binding SaveCommand}" />
 
-            <Grid ColumnDefinitions="*,*"
-                  ColumnSpacing="10"
-                  IsVisible="{Binding IsEditMode}">
-
-                <Button Grid.Column="0"
-                        Text="{Binding SaveButtonText}"
-                        Command="{Binding SaveCommand}" />
-
-                <Button Grid.Column="1"
-                        Text="Delete project"
-                        Style="{StaticResource NormalBut}"
-                        Command="{Binding DeleteCommand}" />
-
-            </Grid>
+                  <Button Grid.Column="1"
+                          Text="Delete project"
+                          Style="{StaticResource NormalBut}"
+                          Command="{Binding DeleteCommand}" />
+               </Grid>
 
         </VerticalStackLayout>
 

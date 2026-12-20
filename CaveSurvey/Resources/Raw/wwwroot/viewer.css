@@ -112,7 +112,7 @@ canvas {
 
 #movementControls {
     position: absolute;
-    bottom: 65px;
+    bottom: 12px;
     left: 12px;
 
     display: flex;
@@ -129,7 +129,7 @@ canvas {
 .joystick {
     position: relative;
 
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.15);
     border: 1px solid rgba(255, 255, 255, 0.4);
 
     touch-action: none;
@@ -170,7 +170,7 @@ canvas {
     position: absolute;
 
     color: rgba(255, 255, 255, 0.65);
-    font-size: 12px;
+    font-size: 20px;
 
     pointer-events: none;
 }

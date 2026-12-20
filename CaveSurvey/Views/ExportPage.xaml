@@ -167,7 +167,7 @@
 
                 <VerticalStackLayout Spacing="10">
 
-                    <Label Text="2D projections" />
+                    <Label Text="Map projections (all projects)" />
 
                     <Label Text="{Binding ProjectionCountText}" />
 
