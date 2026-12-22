@@ -2,65 +2,109 @@ import * as THREE from "three";
 import {OrbitControls} from "./three/OrbitControls.js";
 import {generateProjectionSvg} from "./projection.js";
 
+// ============================================================================
+// DOM REFERENCES
+// ============================================================================
+
 const status = document.getElementById("status");
 
-// Scene
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x202020);
+// Viewport & camera controls
+const resetCameraButton = document.getElementById("resetCamera");
+const opacitySlider = document.getElementById("wallOpacity");
+const opacityValue = document.getElementById("opacityValue");
 
-// Camera
-const camera = new THREE.PerspectiveCamera(
-    45,
-    window.innerWidth / window.innerHeight,
-    0.01,
-    10000
-);
-camera.position.set(10, 10, 10);
+// Projection capture UI
+const projectionCaptureControls = document.getElementById("projectionCaptureControls");
+const projectionCaptureActions = document.getElementById("projectionCaptureActions");
+const projectionViewStatus = document.getElementById("projectionViewStatus");
+const projectionControls = document.getElementById("projectionControls");
+const projectionStationControls = document.getElementById("projectionStationControls");
+const projectionStationCompass = document.getElementById("projectionStationCompass");
+const projectionFlipControls = document.getElementById("projectionFlipControls");
+const createProjectionButton = document.getElementById("createProjection");
+const exitProjectionButton = document.getElementById("exitProjection");
+const snapProjectionButton = document.getElementById("snapProjection");
+const projectionCompassResetButton = document.getElementById("projectionCompassReset");
+const projectionCompassZeroButton = document.getElementById("projectionCompassZero");
+const projectionCompassReverseButton = document.getElementById("projectionCompassReverse");
+const projectionInclinationResetButton = document.getElementById("projectionInclinationReset");
+const projectionInclinationZeroButton = document.getElementById("projectionInclinationZero");
+const flipProjectionLegButton = document.getElementById("flipProjectionLeg");
+const flipProjectionBranchButton = document.getElementById("flipProjectionBranch");
 
-// Renderer
-const renderer = new THREE.WebGLRenderer({
-    antialias: true
-});
-renderer.setPixelRatio(window.devicePixelRatio);
-renderer.setSize(window.innerWidth, window.innerHeight);
-document.body.appendChild(renderer.domElement);
+// Selection & editing UI
+const selectionPanel = document.getElementById("selectionPanel");
+const selectionTitle = document.getElementById("selectionTitle");
+const selectionDetails = document.getElementById("selectionDetails");
+const lrudSelection = document.getElementById("lrudSelection");
+const editSelectionButton = document.getElementById("editSelection");
+const clearSelectionButton = document.getElementById("clearSelection");
 
-// Camera controls
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableRotate = true;
-controls.enableZoom = true;
-controls.enablePan = true;
-controls.enableDamping = true;
+// LRUD editor UI
+const lrudEditor = document.getElementById("lrudEditor");
+const lrudDistance = document.getElementById("lrudDistance");
+const lrudEditorError = document.getElementById("lrudEditorError");
+const confirmLrudEditButton = document.getElementById("confirmLrudEdit");
+const cancelLrudEditButton = document.getElementById("cancelLrudEdit");
 
-const projectionCaptureControls =
-    document.getElementById(
-        "projectionCaptureControls"
-    );
+// Wall shot editor UI
+const wallShotEditor = document.getElementById("wallShotEditor");
+const wallShotNameField = document.getElementById("wallShotNameField");
+const wallShotName = document.getElementById("wallShotName");
+const wallShotDistance = document.getElementById("wallShotDistance");
+const wallShotCompass = document.getElementById("wallShotCompass");
+const wallShotInclination = document.getElementById("wallShotInclination");
+const wallShotNotesField = document.getElementById("wallShotNotesField");
+const wallShotNotes = document.getElementById("wallShotNotes");
+const wallShotEditorError = document.getElementById("wallShotEditorError");
+const confirmWallShotEditButton = document.getElementById("confirmWallShotEdit");
+const cancelWallShotEditButton = document.getElementById("cancelWallShotEdit");
+const addWallShotButton = document.getElementById("addWallShot");
+const deleteWallShotButton = document.getElementById("deleteWallShot");
 
-const createProjectionButton =
-    document.getElementById("createProjection");
+// Anchor editor UI
+const anchorEditor = document.getElementById("anchorEditor");
+const anchorPointName = document.getElementById("anchorPointName");
+const anchorCompass = document.getElementById("anchorCompass");
+const anchorInclination = document.getElementById("anchorInclination");
+const anchorNotes = document.getElementById("anchorNotes");
+const anchorEditorError = document.getElementById("anchorEditorError");
+const addAnchorPointButton = document.getElementById("addAnchorPoint");
+const deleteAnchorPointButton = document.getElementById("deleteAnchorPoint");
+const confirmAnchorButton = document.getElementById("confirmAnchor");
+const cancelAnchorButton = document.getElementById("cancelAnchor");
 
-const projectionCaptureActions =
-    document.getElementById(
-        "projectionCaptureActions"
-    );
+// ============================================================================
+// STATE & CONSTANTS
+// ============================================================================
 
-const projectionViewStatus =
-    document.getElementById(
-        "projectionViewStatus"
-    );
+// Initial anchor input snapshots (declared after DOM refs to avoid TDZ errors)
+const compass = Number(anchorCompass.value);
+const inclination = Number(anchorInclination.value);
 
-const snapProjectionButton =
-    document.getElementById("snapProjection");
+// Viewer & permissions state
+let currentData = null;
+let viewerMode = "Overview";
+let permissions = {
+    canEditCave: false,
+    canEditAnchors: false
+};
 
-// Camera movement
+// Selection & picking state
+let selectedObject = null;
+let pointerStart = null;
+let wallShotEditorMode = "edit";
+const highlightedObjects = new Map();
 
+const raycaster = new THREE.Raycaster();
+const anchorRaycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+raycaster.params.Line.threshold = 0.08;
+
+// Camera movement state
 let moveSensitivity = 1.0;
-
 const baseMoveSpeed = 3.0;
-
 const pressedKeys = new Set();
-
 const movementKeys = new Set([
     "KeyW",
     "KeyA",
@@ -70,16 +114,8 @@ const movementKeys = new Set([
     "ShiftLeft",
     "ShiftRight"
 ]);
-
-const horizontalInput = {
-    x: 0,
-    y: 0
-};
-
-const verticalInput = {
-    x: 0,
-    y: 0
-};
+const horizontalInput = { x: 0, y: 0 };
+const verticalInput = { x: 0, y: 0 };
 
 const movementForward = new THREE.Vector3(0, 0, -1);
 const movementRight = new THREE.Vector3();
@@ -89,158 +125,46 @@ const worldUp = new THREE.Vector3(0, 1, 0);
 
 let previousFrameTime = null;
 
-const projectionCamera =
-    new THREE.OrthographicCamera(
-        -1, 1, 1, -1, 0.01, 10000
-    );
-
+// Orthographic projection capture state
 let isProjectionCapture = false;
-
+let isSavingProjection = false;
 let projectionTarget = new THREE.Vector3();
-
 let projectionRadius = 1;
-
 let projectionHalfSize = 1;
-
 let projectionAngle = 0;
-
 let projectionTopDown = false;
-
 let projectionDrag = null;
-
 let projectionVisibility = null;
 
-let isSavingProjection = false;
+// ============================================================================
+// THREE.JS SCENE, CAMERAS, RENDERER & MATERIALS
+// ============================================================================
 
-let viewerMode = "Overview";
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
 
-let permissions = {
-    canEditCave: false,
-    canEditAnchors: false
-};
+const camera = new THREE.PerspectiveCamera(
+    45,
+    window.innerWidth / window.innerHeight,
+    0.01,
+    10000
+);
+camera.position.set(10, 10, 10);
 
-let currentData = null;
+const projectionCamera = new THREE.OrthographicCamera(
+    -1, 1, 1, -1, 0.01, 10000
+);
 
-let selectedObject = null;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
 
-let pointerStart = null;
-
-const raycaster = new THREE.Raycaster();
-
-const anchorRaycaster = new THREE.Raycaster();
-
-const pointer = new THREE.Vector2();
-
-raycaster.params.Line.threshold = 0.08;
-
-const highlightedObjects = new Map();
-
-const selectionPanel =
-    document.getElementById("selectionPanel");
-
-const selectionTitle =
-    document.getElementById("selectionTitle");
-
-const selectionDetails =
-    document.getElementById("selectionDetails");
-
-const lrudSelection =
-    document.getElementById("lrudSelection");
-
-const editSelection =
-    document.getElementById("editSelection");
-
-const lrudEditor =
-    document.getElementById("lrudEditor");
-
-const lrudDistance =
-    document.getElementById("lrudDistance");
-
-const lrudEditorError =
-    document.getElementById("lrudEditorError");
-
-const confirmLrudEdit =
-    document.getElementById("confirmLrudEdit");
-
-const cancelLrudEdit =
-    document.getElementById("cancelLrudEdit");
-
-const wallShotEditor =
-    document.getElementById("wallShotEditor");
-
-const wallShotDistance =
-    document.getElementById("wallShotDistance");
-
-const wallShotCompass =
-    document.getElementById("wallShotCompass");
-
-const wallShotInclination =
-    document.getElementById("wallShotInclination");
-
-const wallShotEditorError =
-    document.getElementById("wallShotEditorError");
-
-const confirmWallShotEdit =
-    document.getElementById("confirmWallShotEdit");
-
-const cancelWallShotEdit =
-    document.getElementById("cancelWallShotEdit");
-
-const addWallShot =
-    document.getElementById("addWallShot");
-
-const deleteWallShot =
-    document.getElementById("deleteWallShot");
-
-const wallShotNameField =
-    document.getElementById("wallShotNameField");
-
-const wallShotName =
-    document.getElementById("wallShotName");
-
-const wallShotNotesField =
-    document.getElementById("wallShotNotesField");
-
-const wallShotNotes =
-    document.getElementById("wallShotNotes");
-
-const addAnchorPoint =
-    document.getElementById("addAnchorPoint");
-
-const deleteAnchorPoint =
-    document.getElementById("deleteAnchorPoint");
-
-const anchorEditor =
-    document.getElementById("anchorEditor");
-
-const anchorPointName =
-    document.getElementById("anchorPointName");
-
-const anchorCompass =
-    document.getElementById("anchorCompass");
-
-const anchorInclination =
-    document.getElementById("anchorInclination");
-
-const anchorNotes =
-    document.getElementById("anchorNotes");
-
-const anchorEditorError =
-    document.getElementById("anchorEditorError");
-
-const projectionControls =
-    document.getElementById("projectionControls");
-
-const projectionStationControls =
-    document.getElementById("projectionStationControls");
-
-const projectionStationCompass =
-    document.getElementById("projectionStationCompass");
-
-const projectionFlipControls =
-    document.getElementById("projectionFlipControls");
-
-let wallShotEditorMode = "edit";
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableRotate = true;
+controls.enableZoom = true;
+controls.enablePan = true;
+controls.enableDamping = true;
 
 // Lighting
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
@@ -254,7 +178,7 @@ const fillLight = new THREE.DirectionalLight(0xffffff, 0.7);
 fillLight.position.set(-5, -3, -5);
 scene.add(fillLight);
 
-// Object groups
+// Scene groups
 const stationGroup = new THREE.Group();
 const centerlineGroup = new THREE.Group();
 const wallShotGroup = new THREE.Group();
@@ -263,62 +187,40 @@ const wallGroup = new THREE.Group();
 const wireframeGroup = new THREE.Group();
 const anchorGroup = new THREE.Group();
 
+wireframeGroup.visible = false;
 anchorGroup.visible = false;
 
-scene.add(stationGroup);
-scene.add(centerlineGroup);
-scene.add(wallShotGroup);
-scene.add(lrudGroup);
-scene.add(wallGroup);
-scene.add(wireframeGroup);
-scene.add(anchorGroup);
+scene.add(
+    stationGroup,
+    centerlineGroup,
+    wallShotGroup,
+    lrudGroup,
+    wallGroup,
+    wireframeGroup,
+    anchorGroup
+);
 
-wireframeGroup.visible = false;
+// Shared materials & geometries
+const anchorMaterial = new THREE.MeshBasicMaterial({ color: 0xff4488 });
+const anchorVectorMaterial = new THREE.LineBasicMaterial({ color: 0xff4488 });
 
-//anchor material
-const anchorMaterial = new THREE.MeshBasicMaterial({
-    color: 0xff4488
-});
-
-const anchorVectorMaterial = new THREE.LineBasicMaterial({
-    color: 0xff4488
-});
-
-// Wall material
 const wallMaterial = new THREE.MeshStandardMaterial({
     color: 0xa9a9a9,
     roughness: 0.9,
     metalness: 0,
     flatShading: true,
     side: THREE.DoubleSide,
-
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1
 });
 
-const wireframeMaterial = new THREE.LineBasicMaterial({
-    color: 0x555555
-});
+const wireframeMaterial = new THREE.LineBasicMaterial({ color: 0x555555 });
+const stationMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const centerlineMaterial = new THREE.LineBasicMaterial({ color: 0x55aaff });
+const wallShotMaterial = new THREE.LineBasicMaterial({ color: 0xffaa33 });
+const wallStationMaterial = new THREE.MeshBasicMaterial({ color: 0xffaa33 });
 
-// Station and survey materials
-const stationMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffffff
-});
-
-const centerlineMaterial = new THREE.LineBasicMaterial({
-    color: 0x55aaff
-});
-
-const wallShotMaterial = new THREE.LineBasicMaterial({
-    color: 0xffaa33
-});
-
-const wallStationMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffaa33
-});
-
-// LRUD materials
 const lrudColors = {
     L: 0xe9ae45,
     R: 0xc88cf0,
@@ -330,17 +232,384 @@ const lrudMaterials = {};
 const lrudEndpointMaterials = {};
 
 for (const direction of ["L", "R", "U", "D"]) {
-    lrudMaterials[direction] = new THREE.LineBasicMaterial({
-        color: lrudColors[direction]
-    });
-
-    lrudEndpointMaterials[direction] = new THREE.MeshBasicMaterial({
-        color: lrudColors[direction]
-    });
+    lrudMaterials[direction] = new THREE.LineBasicMaterial({ color: lrudColors[direction] });
+    lrudEndpointMaterials[direction] = new THREE.MeshBasicMaterial({ color: lrudColors[direction] });
 }
 
 const stationGeometry = new THREE.SphereGeometry(0.07, 8, 8);
 const endpointGeometry = new THREE.SphereGeometry(0.04, 8, 8);
+
+// ============================================================================
+// C# HYBRIDWEBVIEW BRIDGE & LIFECYCLE
+// ============================================================================
+
+window.addEventListener("HybridWebViewMessageReceived", event => {
+    try {
+        const data = JSON.parse(event.detail.message);
+
+        if (data.messageType === "cameraSettings") {
+            applyCameraSettings(data.cameraSettings);
+            return;
+        }
+
+        if (data.messageType === "projectionSaved") {
+            finishProjectionSave();
+            if (isProjectionCapture) {
+                updateProjectionCamera();
+                projectionViewStatus.textContent += "\nSaved: " + data.name;
+            }
+            return;
+        }
+
+        if (data.messageType === "projectionError") {
+            finishProjectionSave();
+            alert("Projection error:\n" + data.message);
+            return;
+        }
+
+        const isFirstLoad = currentData === null;
+        if (isFirstLoad) {
+            applyCameraSettings(data.cameraSettings);
+            configureViewer(data.viewerMode, data.permissions);
+        }
+
+        drawCave(data, !isFirstLoad);
+    } catch (error) {
+        finishProjectionSave();
+        status.textContent = "ERROR:\n" + error.message;
+    }
+});
+
+// Request initial survey data from C#
+try {
+    status.textContent = "Requesting survey data...";
+    window.HybridWebView.SendRawMessage("ready");
+} catch (error) {
+    status.textContent = "Communication error:\n" + error.message;
+}
+
+// ============================================================================
+// VIEWPORT & CAMERA CONTROLS
+// ============================================================================
+
+window.addEventListener("resize", () => {
+    if (isProjectionCapture) {
+        resizeProjectionCamera();
+    }
+
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+resetCameraButton.addEventListener("click", () => {
+    if (!isProjectionCapture) {
+        controls.reset();
+    }
+});
+
+opacitySlider.addEventListener("input", () => {
+    const opacity = Number(opacitySlider.value) / 100;
+
+    wallMaterial.opacity = opacity;
+    wallMaterial.transparent = opacity < 1;
+    wallMaterial.depthWrite = opacity === 1;
+    wallMaterial.needsUpdate = true;
+
+    opacityValue.textContent = opacitySlider.value + "%";
+});
+
+// Keyboard movement tracking (ignore typing inside form controls)
+window.addEventListener("keydown", event => {
+    if (!movementKeys.has(event.code)) {
+        return;
+    }
+
+    if (
+        event.target instanceof HTMLElement &&
+        event.target.matches("input, textarea, select, button, [contenteditable]")
+    ) {
+        return;
+    }
+
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+    }
+
+    event.preventDefault();
+    pressedKeys.add(event.code);
+});
+
+window.addEventListener("keyup", event => {
+    pressedKeys.delete(event.code);
+});
+
+window.addEventListener("blur", () => {
+    pressedKeys.clear();
+});
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        pressedKeys.clear();
+    }
+});
+
+// Touch/virtual joysticks
+bindJoystick("horizontalJoystick", horizontalInput);
+bindJoystick("verticalJoystick", verticalInput, true);
+
+// Layer visibility toggles
+bindVisibility("showWalls", wallGroup);
+bindVisibility("showWireframe", wireframeGroup);
+bindVisibility("showStations", stationGroup);
+bindVisibility("showCenterline", centerlineGroup);
+bindVisibility("showWallShots", wallShotGroup);
+bindVisibility("showLrud", lrudGroup);
+bindVisibility("showAnchors", anchorGroup);
+
+// ============================================================================
+// POINTER PICKING & DRAGGING
+// ============================================================================
+
+renderer.domElement.addEventListener("pointerdown", event => {
+    if (isProjectionCapture) {
+        startProjectionDrag(event);
+    }
+
+    if (!event.isPrimary || event.button !== 0) {
+        pointerStart = null;
+        return;
+    }
+
+    pointerStart = {
+        x: event.clientX,
+        y: event.clientY,
+        id: event.pointerId
+    };
+});
+
+renderer.domElement.addEventListener("pointermove", event => {
+    if (isProjectionCapture) {
+        moveProjectionDrag(event);
+    }
+
+    if (!pointerStart || pointerStart.id !== event.pointerId) {
+        return;
+    }
+
+    if (pointerDistance(event) > 5) {
+        pointerStart = null;
+    }
+});
+
+renderer.domElement.addEventListener("pointerup", event => {
+    if (isProjectionCapture) {
+        endProjectionDrag(event);
+    }
+
+    if (!pointerStart || pointerStart.id !== event.pointerId) {
+        return;
+    }
+
+    const distance = pointerDistance(event);
+    pointerStart = null;
+
+    if (distance <= 5) {
+        pickObject(event.clientX, event.clientY);
+    }
+});
+
+renderer.domElement.addEventListener("pointercancel", event => {
+    if (isProjectionCapture) {
+        endProjectionDrag(event);
+    }
+    pointerStart = null;
+});
+
+renderer.domElement.addEventListener("lostpointercapture", event => {
+    if (isProjectionCapture) {
+        endProjectionDrag(event);
+    }
+});
+
+// ============================================================================
+// SELECTION & EDITORS (LRUD, WALL SHOTS, ANCHORS)
+// ============================================================================
+
+clearSelectionButton.addEventListener("click", clearSelection);
+
+for (const button of lrudSelection.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+        selectLrudDirection(button.dataset.direction);
+    });
+}
+
+editSelectionButton.addEventListener("click", () => {
+    switch (selectedObject?.type) {
+        case "lrud":
+            openLrudEditor();
+            break;
+        case "wallShot":
+            openWallShotEditor();
+            break;
+    }
+});
+
+// LRUD editor actions
+confirmLrudEditButton.addEventListener("click", submitLrudEdit);
+cancelLrudEditButton.addEventListener("click", closeLrudEditor);
+
+lrudDistance.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        submitLrudEdit();
+    } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeLrudEditor();
+    }
+});
+
+// Wall shot editor actions
+confirmWallShotEditButton.addEventListener("click", submitWallShotEdit);
+cancelWallShotEditButton.addEventListener("click", closeWallShotEditor);
+addWallShotButton.addEventListener("click", openAddWallShotEditor);
+deleteWallShotButton.addEventListener("click", requestDeleteWallShot);
+
+const wallShotInputs = [
+    wallShotName,
+    wallShotDistance,
+    wallShotCompass,
+    wallShotInclination
+];
+
+for (const input of wallShotInputs) {
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            submitWallShotEdit();
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            input.blur();
+            closeWallShotEditor();
+        }
+    });
+}
+
+// Anchor editor actions
+addAnchorPointButton.addEventListener("click", openAnchorEditor);
+deleteAnchorPointButton.addEventListener("click", requestAnchorDeletion);
+confirmAnchorButton.addEventListener("click", confirmAnchorCreation);
+cancelAnchorButton.addEventListener("click", closeAnchorEditor);
+
+// ============================================================================
+// PROJECTION CAPTURE CONTROLS
+// ============================================================================
+
+createProjectionButton.addEventListener("click", enterProjectionCapture);
+exitProjectionButton.addEventListener("click", exitProjectionCapture);
+
+projectionCompassResetButton.addEventListener("click", () => {
+    sendProjectionRequest("setAllCompass");
+});
+
+projectionCompassZeroButton.addEventListener("click", () => {
+    sendProjectionRequest("setAllCompass", 0);
+});
+
+projectionCompassReverseButton.addEventListener("click", () => {
+    sendProjectionRequest("setAllCompass", 180);
+});
+
+projectionInclinationResetButton.addEventListener("click", () => {
+    sendProjectionRequest("setAllInclination");
+});
+
+projectionInclinationZeroButton.addEventListener("click", () => {
+    sendProjectionRequest("setAllInclination", 0);
+});
+
+projectionStationCompass.addEventListener("change", () => {
+    if (selectedObject?.type !== "station") {
+        return;
+    }
+
+    const value = projectionStationCompass.value;
+    sendProjectionRequest(
+        "setStationCompass",
+        value === "original" ? null : Number(value),
+        selectedObject.data.name
+    );
+});
+
+flipProjectionLegButton.addEventListener("click", () => {
+    if (selectedObject?.type !== "station") {
+        return;
+    }
+
+    sendProjectionRequest("flipCompass", null, selectedObject.data.name);
+});
+
+flipProjectionBranchButton.addEventListener("click", () => {
+    if (selectedObject?.type !== "station") {
+        return;
+    }
+
+    sendProjectionRequest("flipDownstreamCompass", null, selectedObject.data.name);
+});
+
+snapProjectionButton.addEventListener("click", () => {
+    if (!isProjectionCapture || !currentData || isSavingProjection) {
+        return;
+    }
+
+    try {
+        isSavingProjection = true;
+        snapProjectionButton.disabled = true;
+        snapProjectionButton.textContent = "Saving...";
+
+        const svg = generateProjectionSvg(
+            currentData.wallMesh,
+            projectionCamera,
+            currentData.anchors ?? []
+        );
+
+        window.HybridWebView.SendRawMessage(
+            JSON.stringify({
+                action: "saveProjection",
+                svgContent: svg
+            })
+        );
+    } catch (error) {
+        finishProjectionSave();
+        alert("Projection error:\n" + error.message);
+    }
+});
+
+// ============================================================================
+// RENDER LOOP
+// ============================================================================
+
+renderer.setAnimationLoop(time => {
+    const deltaTime = previousFrameTime === null
+        ? 0
+        : Math.min((time - previousFrameTime) / 1000, 0.05);
+
+    previousFrameTime = time;
+    updateCameraMovement(deltaTime);
+
+    if (isProjectionCapture) {
+        renderer.render(scene, projectionCamera);
+    } else {
+        controls.update();
+        renderer.render(scene, camera);
+    }
+});
+
+// ============================================================================
+// FUNCTIONS
+// ============================================================================
+
+// Geometry & math helpers
 
 // Convert station coordinates.
 function position(station) {
@@ -354,21 +623,15 @@ function getAnchorDirection(compass, inclination) {
     const i = THREE.MathUtils.degToRad(inclination);
 
     return new THREE.Vector3(
-
         Math.cos(i) * Math.sin(c),
 
         Math.sin(i),
 
         -Math.cos(i) * Math.cos(c)
-
     ).normalize();
 }
 
-function calculateAnchorIntersection(
-    stationName,
-    compass,
-    inclination
-) {
+function calculateAnchorIntersection(stationName, compass, inclination) {
 
     if (!currentData) {
         throw new Error("Survey geometry is not loaded.");
@@ -458,6 +721,67 @@ function calculateAnchorIntersection(
         z: hit.point.z
     };
 }
+
+function formatNumber(value) {
+
+    return Number(value).toFixed(2);
+}
+
+function formatDistance(meters) {
+
+    return formatNumber(meters * 100) + " cm";
+}
+
+function getStationConnections(stationName) {
+
+    const incomingLeg = currentData.legs.find(
+        leg =>
+            leg.to === stationName &&
+            !leg.isWallShot
+    );
+
+    const outgoingLegs = currentData.legs.filter(
+        leg => leg.from === stationName
+    );
+
+    const outgoingStations = outgoingLegs
+        .filter(leg => !leg.isWallShot)
+        .map(leg => leg.to);
+
+    const wallShots = outgoingLegs
+        .filter(leg => leg.isWallShot)
+        .map(leg => leg.to);
+
+    return {
+        from: incomingLeg?.from ?? null,
+        outgoingStations,
+        wallShots
+    };
+}
+
+function suggestPointName(stationName, tag) {
+
+    const usedNames = new Set(
+        [
+            ...(currentData.stations ?? []),
+            ...(currentData.anchors ?? [])
+        ].map(item => item.name.toLowerCase())
+    );
+
+    const baseName = stationName + tag;
+
+    let name = baseName;
+    let index = 2;
+
+    while (usedNames.has(name.toLowerCase())) {
+        name = baseName + index;
+        index++;
+    }
+
+    return name;
+}
+
+// Scene rendering
 
 // Remove previously rendered objects.
 function clearGroup(group) {
@@ -593,7 +917,7 @@ function drawCave(data, preserveView = false) {
     clearSelection();
 
     currentData = data;
-    
+
     updateProjectionControls();
     clearGroup(stationGroup);
     clearGroup(centerlineGroup);
@@ -771,45 +1095,7 @@ function drawCave(data, preserveView = false) {
     }
 }
 
-// Fit the cave in the camera.
-function fitCamera(
-    stations,
-    lrudVectors,
-    anchors = []
-) {
-    if (stations.length === 0) {
-        return;
-    }
-
-    const points = stations.map(position);
-
-    for (const vector of lrudVectors) {
-        points.push(new THREE.Vector3(vector.endX, vector.endY, vector.endZ));
-    }
-
-    for (const anchor of anchors) {
-
-        points.push(position(anchor));
-    }
-
-    const bounds = new THREE.Box3().setFromPoints(points);
-    const center = bounds.getCenter(new THREE.Vector3());
-    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-
-    const verticalFov = THREE.MathUtils.degToRad(camera.fov);
-    const horizontalFov =
-        2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect);
-    const fov = Math.min(verticalFov, horizontalFov);
-
-    const distance = Math.max(sphere.radius / Math.sin(fov / 2) * 1.15, 1);
-    const direction = new THREE.Vector3(1, 0.5, 1).normalize();
-
-    camera.position.copy(center).addScaledVector(direction, distance);
-    controls.target.copy(center);
-
-    controls.update();
-    controls.saveState();
-}
+// Selection & highlighting
 
 //selection
 
@@ -907,43 +1193,6 @@ function highlightSelection(selection) {
             }
         }
     }
-}
-
-function formatNumber(value) {
-
-    return Number(value).toFixed(2);
-}
-
-function formatDistance(meters) {
-
-    return formatNumber(meters * 100) + " cm";
-}
-
-function getStationConnections(stationName) {
-
-    const incomingLeg = currentData.legs.find(
-        leg =>
-            leg.to === stationName &&
-            !leg.isWallShot
-    );
-
-    const outgoingLegs = currentData.legs.filter(
-        leg => leg.from === stationName
-    );
-
-    const outgoingStations = outgoingLegs
-        .filter(leg => !leg.isWallShot)
-        .map(leg => leg.to);
-
-    const wallShots = outgoingLegs
-        .filter(leg => leg.isWallShot)
-        .map(leg => leg.to);
-
-    return {
-        from: incomingLeg?.from ?? null,
-        outgoingStations,
-        wallShots
-    };
 }
 
 function selectObject(selection) {
@@ -1106,6 +1355,33 @@ function selectObject(selection) {
     }
 
     selectionPanel.hidden = false;
+}
+
+// Cave editing (LRUD & wall shots)
+
+function selectLrudDirection(direction) {
+
+    if (!currentData ||
+        selectedObject?.type !== "station" ||
+        viewerMode !== "CaveEditor") {
+
+        return;
+    }
+
+    const stationName = selectedObject.data.name;
+
+    const vector = currentData.lrudVectors.find(
+        v => v.stationName === stationName &&
+            v.direction === direction
+    );
+
+    if (!vector)
+        return;
+
+    selectObject({
+        type: "lrud",
+        data: vector
+    });
 }
 
 function openLrudEditor() {
@@ -1495,353 +1771,9 @@ function requestDeleteWallShot() {
     }
 }
 
-function selectLrudDirection(direction) {
-
-    if (!currentData ||
-        selectedObject?.type !== "station" ||
-        viewerMode !== "CaveEditor") {
-
-        return;
-    }
-
-    const stationName = selectedObject.data.name;
-
-    const vector = currentData.lrudVectors.find(
-        v => v.stationName === stationName &&
-            v.direction === direction
-    );
-
-    if (!vector)
-        return;
-
-    selectObject({
-        type: "lrud",
-        data: vector
-    });
-}
-
-//raycasting
-
-function pickObject(clientX, clientY) {
-
-    if (isProjectionCapture) {
-        return;
-    }
-
-    const rect =
-        renderer.domElement.getBoundingClientRect();
-
-    pointer.x =
-        ((clientX - rect.left) / rect.width) * 2 - 1;
-
-    pointer.y =
-        -((clientY - rect.top) / rect.height) * 2 + 1;
-
-    raycaster.setFromCamera(pointer, camera);
-
-    const candidates = [];
-
-    if (stationGroup.visible) {
-        candidates.push(...stationGroup.children);
-    }
-
-    if (centerlineGroup.visible) {
-        candidates.push(...centerlineGroup.children);
-    }
-
-    if (viewerMode === "CaveEditor") {
-
-        if (lrudGroup.visible) {
-            candidates.push(...lrudGroup.children);
-        }
-
-        if (wallShotGroup.visible) {
-            candidates.push(...wallShotGroup.children);
-        }
-    }
-
-    if (
-        (
-            viewerMode === "SrtEditor" ||
-            viewerMode === "MapProjection"
-        ) &&
-        anchorGroup.visible
-    ) {
-        candidates.push(...anchorGroup.children);
-    }
-
-    const intersections =
-        raycaster.intersectObjects(candidates, false);
-
-    if (intersections.length === 0) {
-
-        clearSelection();
-        return;
-    }
-
-    selectObject(intersections[0].object.userData);
-}
-
-// Pointer selection
-function pointerDistance(event) 
-{
-    return Math.hypot(
-        event.clientX - pointerStart.x,
-        event.clientY - pointerStart.y
-    );
-}
-
-renderer.domElement.addEventListener
-(
-    "pointerdown", event => 
-    {
-        if (!event.isPrimary) 
-        {
-            pointerStart = null;
-            return;
-        }
-        
-        if (event.button !== 0) 
-        {
-            return;
-        }
-
-        pointerStart = 
-            {
-                x: event.clientX,
-                y: event.clientY,
-                id: event.pointerId
-            };
-    }
-);
-
-renderer.domElement.addEventListener("pointermove", event => {
-    if (!pointerStart || pointerStart.id !== event.pointerId) {
-        return;
-    }
-
-    if (pointerDistance(event) > 5) {
-        pointerStart = null;
-    }
-});
-
-renderer.domElement.addEventListener("pointerup", event => {
-    if (!pointerStart || pointerStart.id !== event.pointerId) {
-        return;
-    }
-
-    const distance = pointerDistance(event);
-
-    pointerStart = null;
-
-    if (distance <= 5) {
-        pickObject(event.clientX, event.clientY);
-    }
-});
-
-renderer.domElement.addEventListener("pointercancel", () => {
-    pointerStart = null;
-});
-
-document.getElementById("clearSelection")
-    .addEventListener("click", clearSelection);
-
-for (const button of
-    lrudSelection.querySelectorAll("button")) {
-
-    button.addEventListener("click", () => {
-
-        selectLrudDirection(
-            button.dataset.direction
-        );
-    });
-}
-
-editSelection.addEventListener("click", () => {
-
-    switch (selectedObject?.type) {
-
-        case "lrud":
-            openLrudEditor();
-            break;
-
-        case "wallShot":
-            openWallShotEditor();
-            break;
-    }
-});
-
-confirmLrudEdit.addEventListener(
-    "click",
-    submitLrudEdit
-);
-
-cancelLrudEdit.addEventListener(
-    "click",
-    closeLrudEditor
-);
-
-lrudDistance.addEventListener("keydown", event => {
-
-    if (event.key === "Enter") {
-
-        event.preventDefault();
-
-        submitLrudEdit();
-
-    } else if (event.key === "Escape") {
-
-        event.preventDefault();
-
-        closeLrudEditor();
-    }
-});
-
-confirmWallShotEdit.addEventListener(
-    "click",
-    submitWallShotEdit
-);
-
-cancelWallShotEdit.addEventListener(
-    "click",
-    closeWallShotEditor
-);
-
-addWallShot.addEventListener(
-    "click",
-    openAddWallShotEditor
-);
-
-deleteWallShot.addEventListener(
-    "click",
-    requestDeleteWallShot
-);
-
-addAnchorPoint.addEventListener(
-    "click",
-    openAnchorEditor
-);
-
-deleteAnchorPoint.addEventListener(
-    "click",
-    requestAnchorDeletion
-);
-
-document.getElementById("confirmAnchor")
-    .addEventListener(
-        "click",
-        confirmAnchorCreation
-    );
-
-document.getElementById("cancelAnchor")
-    .addEventListener(
-        "click",
-        closeAnchorEditor
-    );
-
-const wallShotInputs = [
-    wallShotName,
-    wallShotDistance,
-    wallShotCompass,
-    wallShotInclination
-];
-
-for (const input of wallShotInputs) {
-
-    input.addEventListener("keydown", event => {
-
-        if (event.key === "Enter") {
-
-            event.preventDefault();
-
-            submitWallShotEdit();
-
-        } else if (event.key === "Escape") {
-
-            event.preventDefault();
-
-            input.blur();
-
-            closeWallShotEditor();
-        }
-    });
-}
-
-// Visibility controls
-function bindVisibility(id, group) {
-
-    const checkbox =
-        document.getElementById(id);
-
-    group.visible = checkbox.checked;
-
-    checkbox.addEventListener("change", () => {
-
-        group.visible = checkbox.checked;
-
-        if (!group.visible) {
-
-            clearSelection();
-        }
-    });
-}
-
-function setVisibility(id, visible) {
-    const checkbox = document.getElementById(id);
-    checkbox.checked = visible;
-    checkbox.dispatchEvent(new Event("change"));
-}
-
-bindVisibility("showWalls", wallGroup);
-bindVisibility("showWireframe", wireframeGroup);
-bindVisibility("showStations", stationGroup);
-bindVisibility("showCenterline", centerlineGroup);
-bindVisibility("showWallShots", wallShotGroup);
-bindVisibility("showLrud", lrudGroup);
-bindVisibility("showAnchors", anchorGroup);
-
-// Wall opacity
-const opacitySlider = document.getElementById("wallOpacity");
-
-opacitySlider.addEventListener("input", () => {
-    const opacity = Number(opacitySlider.value) / 100;
-
-    wallMaterial.opacity = opacity;
-    wallMaterial.transparent = opacity < 1;
-    wallMaterial.depthWrite = opacity === 1;
-    wallMaterial.needsUpdate = true;
-
-    document.getElementById("opacityValue").textContent = opacitySlider.value + "%";
-});
-
-function setWallOpacity(value) {
-    opacitySlider.value = value;
-    opacitySlider.dispatchEvent(new Event("input"));
-}
+// Anchor editing
 
 //anchor edit funcs
-
-function suggestPointName(stationName, tag) {
-
-    const usedNames = new Set(
-        [
-            ...(currentData.stations ?? []),
-            ...(currentData.anchors ?? [])
-        ].map(item => item.name.toLowerCase())
-    );
-
-    const baseName = stationName + tag;
-
-    let name = baseName;
-    let index = 2;
-
-    while (usedNames.has(name.toLowerCase())) {
-        name = baseName + index;
-        index++;
-    }
-
-    return name;
-}
 
 function openAnchorEditor() {
 
@@ -1963,14 +1895,9 @@ function confirmAnchorCreation() {
         return;
     }
 
-    const compass = Number(anchorCompass.value);
-
-    const inclination = Number(anchorInclination.value);
-
     try {
 
         const result = calculateAnchorIntersection(
-
             selectedObject.data.name,
 
             compass,
@@ -2044,6 +1971,80 @@ function requestAnchorDeletion() {
     }
 }
 
+// Raycasting & pointer selection
+
+//raycasting
+
+function pickObject(clientX, clientY) {
+
+    if (isProjectionCapture) {
+        return;
+    }
+
+    const rect =
+        renderer.domElement.getBoundingClientRect();
+
+    pointer.x =
+        ((clientX - rect.left) / rect.width) * 2 - 1;
+
+    pointer.y =
+        -((clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+
+    const candidates = [];
+
+    if (stationGroup.visible) {
+        candidates.push(...stationGroup.children);
+    }
+
+    if (centerlineGroup.visible) {
+        candidates.push(...centerlineGroup.children);
+    }
+
+    if (viewerMode === "CaveEditor") {
+
+        if (lrudGroup.visible) {
+            candidates.push(...lrudGroup.children);
+        }
+
+        if (wallShotGroup.visible) {
+            candidates.push(...wallShotGroup.children);
+        }
+    }
+
+    if (
+        (
+            viewerMode === "SrtEditor" ||
+            viewerMode === "MapProjection"
+        ) &&
+        anchorGroup.visible
+    ) {
+        candidates.push(...anchorGroup.children);
+    }
+
+    const intersections =
+        raycaster.intersectObjects(candidates, false);
+
+    if (intersections.length === 0) {
+
+        clearSelection();
+        return;
+    }
+
+    selectObject(intersections[0].object.userData);
+}
+
+// Pointer selection
+function pointerDistance(event) {
+    return Math.hypot(
+        event.clientX - pointerStart.x,
+        event.clientY - pointerStart.y
+    );
+}
+
+// Viewer configuration & visibility controls
+
 function configureViewer(mode, editPermissions) {
 
     viewerMode = mode ?? "Overview";
@@ -2093,8 +2094,32 @@ function configureViewer(mode, editPermissions) {
     }
 }
 
-function setControlAvailable(id, available) 
-{
+// Visibility controls
+function bindVisibility(id, group) {
+
+    const checkbox =
+        document.getElementById(id);
+
+    group.visible = checkbox.checked;
+
+    checkbox.addEventListener("change", () => {
+
+        group.visible = checkbox.checked;
+
+        if (!group.visible) {
+
+            clearSelection();
+        }
+    });
+}
+
+function setVisibility(id, visible) {
+    const checkbox = document.getElementById(id);
+    checkbox.checked = visible;
+    checkbox.dispatchEvent(new Event("change"));
+}
+
+function setControlAvailable(id, available) {
     const checkbox = document.getElementById(id);
 
     checkbox.disabled = !available;
@@ -2106,213 +2131,59 @@ function setControlAvailable(id, available)
     }
 }
 
-// Keyboard movement
-
-window.addEventListener
-("keydown", event => 
-    {
-        if (!movementKeys.has(event.code)) 
-        {
-            return;
-        }
-
-        if (event.target instanceof HTMLElement &&
-            event.target.matches("input, textarea, select, button, [contenteditable]")) 
-        {
-            return;
-        }
-
-        if (event.metaKey || event.ctrlKey || event.altKey) 
-        {
-            return;
-        }
-
-        event.preventDefault();
-
-        pressedKeys.add(event.code);
-    }
-);
-
-window.addEventListener
-("keyup", event => 
-    {
-        pressedKeys.delete(event.code);
-    });
-
-window.addEventListener
-("blur", () => 
-    {
-        pressedKeys.clear();
-    });
-
-document.addEventListener
-("visibilitychange", () => 
-    {
-        if (document.hidden) 
-        {
-        pressedKeys.clear();
-        }
-    }
-);
-
-// Joystick movement
-
-function bindJoystick(id, input, verticalOnly = false) 
-{
-    const joystick = document.getElementById(id);
-        
-    const knob = joystick.querySelector(".joystickKnob");
-        
-    let activePointer = null;
-
-    function updateJoystick(event)
-    {
-        const rect = joystick.getBoundingClientRect();
-
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-
-        const radius = (rect.height - knob.offsetHeight) / 2;
-
-        if (radius <= 0)
-        {
-            return;
-        }
-
-        let x = event.clientX - centerX;
-        let y = event.clientY - centerY;
-
-        if (verticalOnly)
-        {
-            x = 0;
-        }
-
-        const distance = Math.hypot(x, y);
-
-        if (distance > radius)
-        {
-            x = x / distance * radius;
-            y = y / distance * radius;
-        }
-
-        input.x = x / radius;
-        input.y = -y / radius;
-
-        knob.style.transform =
-            `translate(-50%, -50%) translate(${x}px, ${y}px)`;
-    }
-
-    function resetJoystick() 
-    {
-        const pointerId = activePointer;
-
-        activePointer = null;
-
-        input.x = 0;
-        input.y = 0;
-
-        knob.style.transform = "translate(-50%, -50%)";
-
-        if (pointerId !== null && 
-            joystick.hasPointerCapture(pointerId)) 
-        {
-            joystick.releasePointerCapture(pointerId);
-        }
-    }
-
-    joystick.addEventListener
-    ("pointerdown", event => 
-        {
-            if (activePointer !== null) 
-            {
-                return;
-            }
-
-            if (event.pointerType === "mouse" &&
-                event.button !== 0) 
-            {
-                return;
-            }
-
-            event.preventDefault();
-            event.stopPropagation();
-
-            activePointer = event.pointerId;
-
-            joystick.setPointerCapture(event.pointerId);
-
-            updateJoystick(event);
-        }
-    );
-
-    joystick.addEventListener
-    ("pointermove", event => 
-        {
-            if (event.pointerId !== activePointer) 
-            {
-                return;
-            }
-
-            event.preventDefault();
-
-            updateJoystick(event);
-        }
-    );
-
-    joystick.addEventListener
-    ("pointerup", event => 
-        {
-            if (event.pointerId === activePointer) 
-            {
-            resetJoystick();
-            }
-        }
-    );
-
-    joystick.addEventListener
-    ("pointercancel", event => 
-        {
-            if (event.pointerId === activePointer) 
-            {
-                resetJoystick();
-            }
-        }  
-    );
-
-    joystick.addEventListener
-    ("lostpointercapture", event => 
-        {
-            if (event.pointerId === activePointer) 
-            {
-                resetJoystick();
-            }
-        }
-    );
-
-    window.addEventListener
-    ("blur", resetJoystick);
-
-    document.addEventListener
-    ("visibilitychange", () => 
-        {
-            if (document.hidden) 
-            {
-                resetJoystick();
-            }
-        }
-    );
+function setWallOpacity(value) {
+    opacitySlider.value = value;
+    opacitySlider.dispatchEvent(new Event("input"));
 }
 
-bindJoystick(
-    "horizontalJoystick",
-    horizontalInput
-);
+// Camera & joystick controls
 
-bindJoystick(
-    "verticalJoystick",
-    verticalInput,
-    true
-);
+// Fit the cave in the camera.
+function fitCamera(stations, lrudVectors, anchors = []) {
+    if (stations.length === 0) {
+        return;
+    }
+
+    const points = stations.map(position);
+
+    for (const vector of lrudVectors) {
+        points.push(new THREE.Vector3(vector.endX, vector.endY, vector.endZ));
+    }
+
+    for (const anchor of anchors) {
+
+        points.push(position(anchor));
+    }
+
+    const bounds = new THREE.Box3().setFromPoints(points);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+
+    const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+    const horizontalFov =
+        2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect);
+    const fov = Math.min(verticalFov, horizontalFov);
+
+    const distance = Math.max(sphere.radius / Math.sin(fov / 2) * 1.15, 1);
+    const direction = new THREE.Vector3(1, 0.5, 1).normalize();
+
+    camera.position.copy(center).addScaledVector(direction, distance);
+    controls.target.copy(center);
+
+    controls.update();
+    controls.saveState();
+}
+
+function applyCameraSettings(settings) {
+
+    moveSensitivity =
+        settings?.moveSensitivity ?? 1.0;
+
+    controls.panSpeed = moveSensitivity;
+
+    controls.rotateSpeed =
+        settings?.orbitSensitivity ?? 1.0;
+}
 
 // Translate camera and orbit target together
 
@@ -2419,22 +2290,137 @@ function updateCameraMovement(deltaTime) {
     controls.target.add(movementDirection);
 }
 
-// Reset camera
-document.getElementById(
-    "resetCamera"
-).addEventListener("click", () => {
+// Joystick movement
 
-    if (!isProjectionCapture) {
+function bindJoystick(id, input, verticalOnly = false) {
+    const joystick = document.getElementById(id);
 
-        controls.reset();
+    const knob = joystick.querySelector(".joystickKnob");
+
+    let activePointer = null;
+
+    function updateJoystick(event) {
+        const rect = joystick.getBoundingClientRect();
+
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        const radius = (rect.height - knob.offsetHeight) / 2;
+
+        if (radius <= 0) {
+            return;
+        }
+
+        let x = event.clientX - centerX;
+        let y = event.clientY - centerY;
+
+        if (verticalOnly) {
+            x = 0;
+        }
+
+        const distance = Math.hypot(x, y);
+
+        if (distance > radius) {
+            x = x / distance * radius;
+            y = y / distance * radius;
+        }
+
+        input.x = x / radius;
+        input.y = -y / radius;
+
+        knob.style.transform =
+            `translate(-50%, -50%) translate(${x}px, ${y}px)`;
     }
-});
 
-function sendProjectionRequest(
-    action,
-    projectionValue = null,
-    stationName = ""
-) {
+    function resetJoystick() {
+        const pointerId = activePointer;
+
+        activePointer = null;
+
+        input.x = 0;
+        input.y = 0;
+
+        knob.style.transform = "translate(-50%, -50%)";
+
+        if (pointerId !== null &&
+            joystick.hasPointerCapture(pointerId)) {
+            joystick.releasePointerCapture(pointerId);
+        }
+    }
+
+    joystick.addEventListener
+    ("pointerdown", event => {
+            if (activePointer !== null) {
+                return;
+            }
+
+            if (event.pointerType === "mouse" &&
+                event.button !== 0) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            activePointer = event.pointerId;
+
+            joystick.setPointerCapture(event.pointerId);
+
+            updateJoystick(event);
+        }
+    );
+
+    joystick.addEventListener
+    ("pointermove", event => {
+            if (event.pointerId !== activePointer) {
+                return;
+            }
+
+            event.preventDefault();
+
+            updateJoystick(event);
+        }
+    );
+
+    joystick.addEventListener
+    ("pointerup", event => {
+            if (event.pointerId === activePointer) {
+                resetJoystick();
+            }
+        }
+    );
+
+    joystick.addEventListener
+    ("pointercancel", event => {
+            if (event.pointerId === activePointer) {
+                resetJoystick();
+            }
+        }
+    );
+
+    joystick.addEventListener
+    ("lostpointercapture", event => {
+            if (event.pointerId === activePointer) {
+                resetJoystick();
+            }
+        }
+    );
+
+    window.addEventListener
+    ("blur", resetJoystick);
+
+    document.addEventListener
+    ("visibilitychange", () => {
+            if (document.hidden) {
+                resetJoystick();
+            }
+        }
+    );
+}
+
+// Map projection
+
+function sendProjectionRequest(action, projectionValue = null, stationName = "") {
 
     if (viewerMode !== "MapProjection") {
         return;
@@ -2550,92 +2536,6 @@ function updateProjectionStationControls(station) {
     projectionStationControls.hidden = false;
 }
 
-document.getElementById(
-    "projectionCompassReset"
-).addEventListener("click", () => {
-
-    sendProjectionRequest("setAllCompass");
-});
-
-document.getElementById(
-    "projectionCompassZero"
-).addEventListener("click", () => {
-
-    sendProjectionRequest("setAllCompass", 0);
-});
-
-document.getElementById(
-    "projectionCompassReverse"
-).addEventListener("click", () => {
-
-    sendProjectionRequest("setAllCompass", 180);
-});
-
-document.getElementById(
-    "projectionInclinationReset"
-).addEventListener("click", () => {
-
-    sendProjectionRequest("setAllInclination");
-});
-
-document.getElementById(
-    "projectionInclinationZero"
-).addEventListener("click", () => {
-
-    sendProjectionRequest("setAllInclination", 0);
-});
-
-projectionStationCompass.addEventListener(
-    "change",
-    () => {
-
-        if (selectedObject?.type !== "station") {
-            return;
-        }
-
-        const value =
-            projectionStationCompass.value;
-
-        sendProjectionRequest(
-            "setStationCompass",
-            value === "original"
-                ? null
-                : Number(value),
-            selectedObject.data.name
-        );
-    }
-);
-
-document.getElementById(
-    "flipProjectionLeg"
-).addEventListener("click", () => {
-
-    if (selectedObject?.type !== "station") {
-        return;
-    }
-
-    sendProjectionRequest(
-        "flipCompass",
-        null,
-        selectedObject.data.name
-    );
-});
-
-document.getElementById(
-    "flipProjectionBranch"
-).addEventListener("click", () => {
-
-    if (selectedObject?.type !== "station") {
-        return;
-    }
-
-    sendProjectionRequest(
-        "flipDownstreamCompass",
-        null,
-        selectedObject.data.name
-    );
-});
-
 function fitProjectionCamera() {
 
     const bounds = new THREE.Box3();
@@ -2653,8 +2553,6 @@ function fitProjectionCamera() {
             )
         );
     }
-
-    // Future SRT anchor support.
 
     for (const anchor of currentData.anchors ?? []) {
 
@@ -2758,7 +2656,6 @@ function updateProjectionCamera() {
     } else {
 
         projectionCamera.position.set(
-
             projectionTarget.x +
             Math.cos(projectionAngle) * distance,
 
@@ -3114,54 +3011,6 @@ function endProjectionDrag(event) {
     }
 }
 
-renderer.domElement.addEventListener(
-    "pointerdown",
-    startProjectionDrag
-);
-
-renderer.domElement.addEventListener(
-    "pointermove",
-    moveProjectionDrag
-);
-
-renderer.domElement.addEventListener(
-    "pointerup",
-    endProjectionDrag
-);
-
-renderer.domElement.addEventListener(
-    "pointercancel",
-    endProjectionDrag
-);
-
-renderer.domElement.addEventListener(
-    "lostpointercapture",
-    endProjectionDrag
-);
-
-createProjectionButton.addEventListener(
-    "click",
-    enterProjectionCapture
-);
-
-document.getElementById(
-    "exitProjection"
-).addEventListener(
-    "click",
-    exitProjectionCapture
-);
-
-function applyCameraSettings(settings) {
-
-    moveSensitivity =
-        settings?.moveSensitivity ?? 1.0;
-
-    controls.panSpeed = moveSensitivity;
-
-    controls.rotateSpeed =
-        settings?.orbitSensitivity ?? 1.0;
-}
-
 function finishProjectionSave() {
 
     isSavingProjection = false;
@@ -3169,154 +3018,4 @@ function finishProjectionSave() {
     snapProjectionButton.disabled = false;
 
     snapProjectionButton.textContent = "Snap";
-}
-
-document.getElementById(
-    "snapProjection"
-).addEventListener("click",
-    () => {
-
-        if (!isProjectionCapture ||
-            !currentData ||
-            isSavingProjection) {
-
-            return;
-        }
-
-        try {
-
-            isSavingProjection = true;
-
-            snapProjectionButton.disabled = true;
-
-            snapProjectionButton.textContent =
-                "Saving...";
-
-            const svg = generateProjectionSvg(
-
-                currentData.wallMesh,
-
-                projectionCamera,
-
-                currentData.anchors ?? []
-            );
-
-            window.HybridWebView.SendRawMessage(
-
-                JSON.stringify({action: "saveProjection", svgContent: svg})
-            );
-        } 
-        catch (error) 
-        {
-            finishProjectionSave();
-
-            alert("Projection error:\n" + error.message);
-        }
-    }
-);
-
-// Receive messages from C#.
-window.addEventListener
-("HybridWebViewMessageReceived", event => 
-    {
-        try 
-        {
-            const data = JSON.parse(event.detail.message);
-
-            if (data.messageType === "cameraSettings") 
-            {
-                applyCameraSettings(data.cameraSettings);
-
-                return;
-            }
-
-            if (data.messageType === "projectionSaved") 
-            {
-                finishProjectionSave();
-
-                if (isProjectionCapture) 
-                {
-                    updateProjectionCamera();
-
-                    projectionViewStatus.textContent += "\nSaved: " + data.name;
-                }
-
-                return;
-            }
-
-            if (data.messageType === "projectionError") 
-            {
-                finishProjectionSave();
-
-                alert("Projection error:\n" + data.message);
-
-                return;
-            }
-
-            const isFirstLoad = currentData === null;
-
-            if (isFirstLoad) 
-            {
-                applyCameraSettings(data.cameraSettings);
-
-                configureViewer(data.viewerMode, data.permissions);
-            }
-
-            drawCave(data, !isFirstLoad);
-        } 
-        catch (error) 
-        {
-            finishProjectionSave();
-
-            status.textContent = "ERROR:\n" + error.message;
-        }
-    }
-);
-
-// Window resizing
-window.addEventListener
-("resize", () => 
-    {
-        if (isProjectionCapture) 
-        {
-            resizeProjectionCamera();
-        }
-        
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-    }
-);
-
-// Rendering loop
-renderer.setAnimationLoop
-(time => 
-    {
-        const deltaTime = previousFrameTime === null? 0 : Math.min((time - previousFrameTime) / 1000, 0.05);
-
-        previousFrameTime = time;
-
-        updateCameraMovement(deltaTime);
-
-        if (isProjectionCapture) 
-        {
-            renderer.render(scene, projectionCamera);
-        } 
-        else 
-        {
-            controls.update();
-            renderer.render(scene, camera);
-        }
-    }
-);
-
-// Request survey data from C#.
-try 
-{
-    status.textContent = "Requesting survey data...";
-    window.HybridWebView.SendRawMessage("ready");
-} 
-catch (error) 
-{
-    status.textContent = "Communication error:\n" + error.message;
 }
