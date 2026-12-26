@@ -12,8 +12,7 @@ public class CaveSurveyDatabase
     public static CaveSurveyDatabase Instance { get; } = new();
 
     private CaveSurveyDatabase()
-    {
-    }
+    { }
 
     // Database initialization
 

@@ -32,7 +32,7 @@ public static class SampleProjectService
                     FileName);
 
             var shots = await Task.Run(() => SurveyCsvService.Read(stream));
-
+            
             var project = new CaveProject
             {
                 Name = "Köpek Düdeni",

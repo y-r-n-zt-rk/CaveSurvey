@@ -1,0 +1,29 @@
+From,To,Distance,Compass,Inclination,L,R,U,D,Notes
+,0,,,,0,0,0,0,üst giriş yaklaşma (2 doğal bağlantı)
+0,1,1299,233,-12,0,0,0,0,stres (doğal bağlantı)
+1,2,449,313,-40,0,0,0,0,doğal bağlantı
+2,3,249,256,-28,0,0,0,0,takozlu stres
+3,4,630,189,-6,0,0,0,0,2 boltlu y-belay
+4,5,365,262,-84,0,0,0,0,bolt
+5,6,330,0,-90,212,235,0,0,üst giriş seviyesi | Compass not recorded; 0 used for vertical shot.
+6,7,1605,22,-87,255,155,0,0,bolt
+7,8,1842,58,-53,0,108,167,0,bolt
+8,9,571,0,-90,252,492,0,150,zemin | Compass not recorded; 0 used for vertical shot.
+9,10,618,27,-9,200,0,469,153,takılgeç başı (bolt)
+10,11,640,12,-18,176,0,359,664,bolt
+11,12,294,43,-4,443,0,2017,842,bolt (perlon uzatmalı)
+12,13,702,90,-68,62,424,925,350,bolt
+13,14,318,104,-29,0,516,940,262,ip köp. (ahtapot)
+14,15,2309,188,-18,45,45,171,450,ip köp. Sonu
+15,16,388,195,-7,90,0,190,391,bolt
+16,17,308,157,-39,153,0,265,279,bolt
+17,18,1139,165,-48,570,0,542,871,bolt
+18,19,1190,146,-48,1063,478,435,0,bolt
+19,20,603,109,-74,1251,734,0,0,bolt
+20,21,374,121,-88,1275,933,0,0,bolt
+21,22,808,143,-78,1597,927,0,0,bolt
+22,23,515,122,-50,1617,1298,0,0,bolt
+23,24,1113,172,-83,211,668,0,0,bolt
+24,25,1024,0,-90,603,403,0,150,zemin | Compass not recorded; 0 used for vertical shot.
+25,26,644,97,-29,155,85,35,135,kazılan
+26,27,135,0,-90,35,35,135,0,kazılan | Compass not recorded; 0 used for vertical shot.
